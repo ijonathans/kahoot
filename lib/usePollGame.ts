@@ -1,7 +1,7 @@
 "use client";
 
 import { useEffect, useRef, useState } from "react";
-import type { GameStatus, LeaderboardEntry } from "./game";
+import type { GameStatus, LeaderboardEntry, Option } from "./game";
 
 export interface GameState {
   code: string;
@@ -10,7 +10,7 @@ export interface GameState {
   players: string[];
   totalQuestions: number;
   currentQuestion: number;
-  question?: { text: string; options: string[] };
+  question?: { text: string; options: Option[] };
   answeredCount?: number;
   remainingMs?: number;
   correctIndex?: number;

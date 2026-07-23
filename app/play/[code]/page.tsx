@@ -5,12 +5,13 @@ import { useParams } from "next/navigation";
 import Link from "next/link";
 import { usePollGame } from "@/lib/usePollGame";
 import { useSessionValue } from "@/lib/useSessionValue";
+import PawIcon from "@/app/PawIcon";
 
 const ANSWER_STYLES = [
-  { bg: "bg-boom active:bg-boom-deep text-white", shape: "▲" },
-  { bg: "bg-boom-deep active:bg-boom text-white", shape: "◆" },
-  { bg: "bg-boom-electric active:bg-boom text-white", shape: "●" },
-  { bg: "bg-boom-lavender active:bg-boom-electric text-boom-deep", shape: "■" },
+  { bg: "bg-boom active:bg-boom-deep text-white" },
+  { bg: "bg-boom-deep active:bg-boom text-white" },
+  { bg: "bg-boom-electric active:bg-boom text-white" },
+  { bg: "bg-boom-lavender active:bg-boom-electric text-boom-deep" },
 ];
 
 export default function PlayGame() {
@@ -53,7 +54,7 @@ export default function PlayGame() {
   if (!name) {
     return (
       <Center>
-        <p className="text-boom-deep text-xl text-center">
+        <p className="text-boom-lavender text-xl text-center">
           You haven&apos;t joined this game in this browser.
         </p>
         <Link
@@ -69,8 +70,8 @@ export default function PlayGame() {
   if (error) {
     return (
       <Center>
-        <p className="text-boom-deep text-xl text-center">{error}</p>
-        <Link href="/" className="text-boom underline">
+        <p className="text-boom-lavender text-xl text-center">{error}</p>
+        <Link href="/" className="text-boom-electric underline">
           Back to home
         </Link>
       </Center>
@@ -80,7 +81,7 @@ export default function PlayGame() {
   if (!state) {
     return (
       <Center>
-        <p className="text-boom-deep text-xl animate-pulse">Loading…</p>
+        <p className="text-boom-lavender text-xl animate-pulse">Loading…</p>
       </Center>
     );
   }
@@ -89,19 +90,19 @@ export default function PlayGame() {
   const myRank = state.leaderboard?.find((e) => e.name === name);
 
   return (
-    <main className="flex-1 flex flex-col bg-boom-ice p-4">
-      <div className="flex items-center justify-between text-boom-deep font-medium mb-4">
+    <main className="flex-1 flex flex-col p-4">
+      <div className="flex items-center justify-between text-boom-lavender font-medium mb-4">
         <span>{name}</span>
         <span>{state.code}</span>
       </div>
 
       {state.status === "lobby" && (
         <Center>
-          <p className="text-3xl font-extrabold text-boom-deep">You&apos;re in! 🎉</p>
-          <p className="text-boom-deep/80 text-lg">
+          <p className="text-3xl font-extrabold text-boom-lavender">You&apos;re in! 🎉</p>
+          <p className="text-boom-lavender/80 text-lg">
             Waiting for the host to start…
           </p>
-          <p className="text-boom-deep/60">
+          <p className="text-boom-lavender/60">
             {state.playerCount} player{state.playerCount === 1 ? "" : "s"} in
             the lobby
           </p>
@@ -110,7 +111,7 @@ export default function PlayGame() {
 
       {state.status === "question" && state.question && (
         <div className="flex-1 flex flex-col gap-4">
-          <p className="text-boom-deep text-center font-bold">
+          <p className="text-boom-lavender text-center font-bold">
             Question {state.currentQuestion + 1} / {state.totalQuestions}
           </p>
           <h2 className="bg-white border border-boom-lavender rounded-2xl shadow-xl p-4 text-xl font-bold text-gray-900 text-center">
@@ -118,8 +119,8 @@ export default function PlayGame() {
           </h2>
           {hasAnswered ? (
             <Center>
-              <p className="text-3xl font-extrabold text-boom-deep">Answer sent!</p>
-              <p className="text-boom-deep/80">Waiting for everyone else…</p>
+              <p className="text-3xl font-extrabold text-boom-lavender">Answer sent!</p>
+              <p className="text-boom-lavender/80">Waiting for everyone else…</p>
             </Center>
           ) : (
             <div className="flex-1 grid grid-cols-2 gap-3">
@@ -128,10 +129,23 @@ export default function PlayGame() {
                   key={i}
                   onClick={() => answer(i)}
                   disabled={submitting}
-                  className={`${ANSWER_STYLES[i].bg} disabled:opacity-60 rounded-2xl p-3 flex flex-col items-center justify-center gap-2 shadow-lg transition-transform active:scale-95`}
+                  className={`${ANSWER_STYLES[i].bg} disabled:opacity-60 rounded-2xl p-3 flex flex-col items-center justify-center gap-2 shadow-lg transition-transform active:scale-95 overflow-hidden`}
                 >
-                  <span className="text-3xl">{ANSWER_STYLES[i].shape}</span>
-                  <span className="text-lg font-bold break-words">{opt}</span>
+                  {opt.imageUrl ? (
+                    // eslint-disable-next-line @next/next/no-img-element
+                    <img
+                      src={opt.imageUrl}
+                      alt=""
+                      className="w-full flex-1 min-h-0 object-cover rounded-lg"
+                    />
+                  ) : (
+                    <PawIcon className="w-8 h-8" />
+                  )}
+                  {opt.text && (
+                    <span className="text-lg font-bold break-words shrink-0">
+                      {opt.text}
+                    </span>
+                  )}
                 </button>
               ))}
             </div>
@@ -145,7 +159,7 @@ export default function PlayGame() {
             state.yourAnswer.points > 0 ? (
               <>
                 <p className="text-5xl">✅</p>
-                <p className="text-3xl font-extrabold text-boom-deep">Correct!</p>
+                <p className="text-3xl font-extrabold text-boom-lavender">Correct!</p>
                 <p className="text-2xl font-bold text-boom">
                   +{state.yourAnswer.points} points
                 </p>
@@ -153,17 +167,17 @@ export default function PlayGame() {
             ) : (
               <>
                 <p className="text-5xl">❌</p>
-                <p className="text-3xl font-extrabold text-boom-deep">Wrong</p>
+                <p className="text-3xl font-extrabold text-boom-lavender">Wrong</p>
               </>
             )
           ) : (
             <>
               <p className="text-5xl">⏰</p>
-              <p className="text-3xl font-extrabold text-boom-deep">Too slow!</p>
+              <p className="text-3xl font-extrabold text-boom-lavender">Too slow!</p>
             </>
           )}
           {myRank && (
-            <p className="text-boom-deep/80 text-lg">
+            <p className="text-boom-lavender/80 text-lg">
               You&apos;re #{myRank.rank} with {myRank.score} points
             </p>
           )}
@@ -178,11 +192,11 @@ export default function PlayGame() {
               You won! 🎉
             </p>
           ) : (
-            <p className="text-3xl font-extrabold text-boom-deep">
+            <p className="text-3xl font-extrabold text-boom-lavender">
               You finished #{myRank?.rank ?? "?"}
             </p>
           )}
-          <p className="text-boom-deep/80 text-xl">{myRank?.score ?? 0} points</p>
+          <p className="text-boom-lavender/80 text-xl">{myRank?.score ?? 0} points</p>
           <div className="w-full max-w-sm mt-4 flex flex-col gap-2">
             {state.leaderboard?.slice(0, 5).map((e) => (
               <div
@@ -200,7 +214,7 @@ export default function PlayGame() {
               </div>
             ))}
           </div>
-          <Link href="/" className="text-boom underline mt-2">
+          <Link href="/" className="text-boom-electric underline mt-2">
             Play another game
           </Link>
         </Center>

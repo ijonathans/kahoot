@@ -1,18 +1,25 @@
 "use client";
 
-import { useState } from "react";
+import { useRef, useState } from "react";
 import { useRouter } from "next/navigation";
 import Link from "next/link";
 
+interface DraftOption {
+  text: string;
+  imageUrl: string;
+}
+
 interface DraftQuestion {
   text: string;
-  options: string[];
+  options: DraftOption[];
   correctIndex: number;
 }
 
+const emptyOption = (): DraftOption => ({ text: "", imageUrl: "" });
+
 const emptyQuestion = (): DraftQuestion => ({
   text: "",
-  options: ["", "", "", ""],
+  options: [emptyOption(), emptyOption(), emptyOption(), emptyOption()],
   correctIndex: 0,
 });
 
@@ -23,6 +30,30 @@ const OPTION_COLORS = [
   "border-boom-lavender",
 ];
 
+function isDraftOption(o: unknown): o is DraftOption {
+  return (
+    typeof o === "object" &&
+    o !== null &&
+    typeof (o as DraftOption).text === "string" &&
+    typeof (o as DraftOption).imageUrl === "string"
+  );
+}
+
+function isDraftQuestion(q: unknown): q is DraftQuestion {
+  if (typeof q !== "object" || q === null) return false;
+  const question = q as DraftQuestion;
+  return (
+    typeof question.text === "string" &&
+    Array.isArray(question.options) &&
+    question.options.length >= 2 &&
+    question.options.length <= 4 &&
+    question.options.every(isDraftOption) &&
+    Number.isInteger(question.correctIndex) &&
+    question.correctIndex >= 0 &&
+    question.correctIndex < question.options.length
+  );
+}
+
 export default function CreateGame() {
   const router = useRouter();
   const [questions, setQuestions] = useState<DraftQuestion[]>([
@@ -30,6 +61,37 @@ export default function CreateGame() {
   ]);
   const [error, setError] = useState<string | null>(null);
   const [creating, setCreating] = useState(false);
+  const importInputRef = useRef<HTMLInputElement>(null);
+
+  function exportQuestions() {
+    const blob = new Blob([JSON.stringify(questions, null, 2)], {
+      type: "application/json",
+    });
+    const url = URL.createObjectURL(blob);
+    const a = document.createElement("a");
+    a.href = url;
+    a.download = "quiz-questions.json";
+    a.click();
+    URL.revokeObjectURL(url);
+  }
+
+  async function importQuestions(file: File) {
+    setError(null);
+    try {
+      const parsed = JSON.parse(await file.text());
+      if (
+        !Array.isArray(parsed) ||
+        parsed.length === 0 ||
+        !parsed.every(isDraftQuestion)
+      ) {
+        setError("Invalid quiz JSON file");
+        return;
+      }
+      setQuestions(parsed);
+    } catch {
+      setError("Could not read that file as JSON");
+    }
+  }
 
   function update(i: number, patch: Partial<DraftQuestion>) {
     setQuestions((qs) =>
@@ -37,11 +99,16 @@ export default function CreateGame() {
     );
   }
 
-  function updateOption(i: number, oi: number, value: string) {
+  function updateOption(i: number, oi: number, patch: Partial<DraftOption>) {
     setQuestions((qs) =>
       qs.map((q, idx) =>
         idx === i
-          ? { ...q, options: q.options.map((o, j) => (j === oi ? value : o)) }
+          ? {
+              ...q,
+              options: q.options.map((o, j) =>
+                j === oi ? { ...o, ...patch } : o
+              ),
+            }
           : q
       )
     );
@@ -58,8 +125,12 @@ export default function CreateGame() {
         return;
       }
       const filled = q.options
-        .map((o, idx) => ({ text: o.trim(), idx }))
-        .filter((o) => o.text !== "");
+        .map((o, idx) => ({
+          text: o.text.trim(),
+          imageUrl: o.imageUrl.trim(),
+          idx,
+        }))
+        .filter((o) => o.text !== "" || o.imageUrl !== "");
       if (filled.length < 2) {
         setError(`Question ${i + 1}: need at least 2 answers`);
         return;
@@ -71,7 +142,10 @@ export default function CreateGame() {
       }
       cleaned.push({
         text: q.text.trim(),
-        options: filled.map((o) => o.text),
+        options: filled.map((o) => ({
+          text: o.text || undefined,
+          imageUrl: o.imageUrl || undefined,
+        })),
         correctIndex: correctPos,
       });
     }
@@ -98,13 +172,39 @@ export default function CreateGame() {
   }
 
   return (
-    <main className="flex-1 bg-boom-ice p-4 sm:p-8">
+    <main className="flex-1 p-4 sm:p-8">
       <div className="max-w-2xl mx-auto flex flex-col gap-6">
-        <div className="flex items-center justify-between">
-          <h1 className="text-3xl font-extrabold text-boom-deep">Build your quiz</h1>
-          <Link href="/" className="text-boom hover:text-boom-deep underline">
+        <div className="flex items-center justify-between flex-wrap gap-3">
+          <h1 className="text-3xl font-extrabold text-boom-lavender">Build your quiz</h1>
+          <Link href="/" className="text-boom-electric hover:text-boom-lavender underline">
             ← Home
           </Link>
+        </div>
+
+        <div className="flex items-center gap-3">
+          <button
+            onClick={exportQuestions}
+            className="bg-boom-ice hover:bg-boom-lavender/40 text-boom-deep font-bold rounded-xl px-4 py-2 border-2 border-boom-lavender transition-colors"
+          >
+            Export JSON
+          </button>
+          <button
+            onClick={() => importInputRef.current?.click()}
+            className="bg-boom-ice hover:bg-boom-lavender/40 text-boom-deep font-bold rounded-xl px-4 py-2 border-2 border-boom-lavender transition-colors"
+          >
+            Import JSON
+          </button>
+          <input
+            ref={importInputRef}
+            type="file"
+            accept="application/json"
+            className="hidden"
+            onChange={(e) => {
+              const file = e.target.files?.[0];
+              if (file) importQuestions(file);
+              e.target.value = "";
+            }}
+          />
         </div>
 
         {questions.map((q, i) => (
@@ -133,31 +233,56 @@ export default function CreateGame() {
             />
             <div className="grid grid-cols-1 sm:grid-cols-2 gap-2">
               {q.options.map((opt, oi) => (
-                <label
+                <div
                   key={oi}
-                  className={`flex items-center gap-2 border-2 ${OPTION_COLORS[oi]} rounded-lg p-2`}
+                  className={`flex flex-col gap-2 border-2 ${OPTION_COLORS[oi]} rounded-lg p-2`}
                 >
-                  <input
-                    type="radio"
-                    name={`correct-${i}`}
-                    checked={q.correctIndex === oi}
-                    onChange={() => update(i, { correctIndex: oi })}
-                    className="w-5 h-5 accent-boom shrink-0"
-                    title="Mark as correct answer"
-                  />
-                  <input
-                    value={opt}
-                    onChange={(e) => updateOption(i, oi, e.target.value)}
-                    placeholder={
-                      oi < 2 ? `Answer ${oi + 1}` : `Answer ${oi + 1} (optional)`
-                    }
-                    className="flex-1 min-w-0 text-gray-900 placeholder-gray-400 outline-none"
-                  />
-                </label>
+                  <div className="flex items-center gap-2">
+                    <input
+                      type="radio"
+                      name={`correct-${i}`}
+                      checked={q.correctIndex === oi}
+                      onChange={() => update(i, { correctIndex: oi })}
+                      className="w-5 h-5 accent-boom shrink-0"
+                      title="Mark as correct answer"
+                    />
+                    <input
+                      value={opt.text}
+                      onChange={(e) =>
+                        updateOption(i, oi, { text: e.target.value })
+                      }
+                      placeholder={
+                        oi < 2
+                          ? `Answer ${oi + 1}`
+                          : `Answer ${oi + 1} (optional)`
+                      }
+                      className="flex-1 min-w-0 text-gray-900 placeholder-gray-400 outline-none"
+                    />
+                  </div>
+                  <div className="flex items-center gap-2 pl-7">
+                    <input
+                      value={opt.imageUrl}
+                      onChange={(e) =>
+                        updateOption(i, oi, { imageUrl: e.target.value })
+                      }
+                      placeholder="Image URL (optional)"
+                      className="flex-1 min-w-0 text-sm text-gray-900 placeholder-gray-400 outline-none border-t border-gray-200 pt-2"
+                    />
+                    {opt.imageUrl.trim() && (
+                      // eslint-disable-next-line @next/next/no-img-element
+                      <img
+                        src={opt.imageUrl.trim()}
+                        alt=""
+                        className="w-10 h-10 object-cover rounded shrink-0"
+                      />
+                    )}
+                  </div>
+                </div>
               ))}
             </div>
             <p className="text-xs text-gray-400">
-              Select the radio button next to the correct answer.
+              Select the radio button next to the correct answer. Each answer
+              needs text, an image URL, or both.
             </p>
           </div>
         ))}

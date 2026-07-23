@@ -36,9 +36,9 @@ export default function Home() {
   }
 
   return (
-    <main className="flex-1 flex flex-col items-center justify-center gap-8 p-6 bg-boom-ice">
-      <h1 className="text-5xl font-extrabold text-boom-deep">
-        Quiz!
+    <main className="flex-1 flex flex-col items-center justify-center gap-8 p-6">
+      <h1 className="text-5xl font-extrabold text-boom-lavender">
+        Stella&apos;s Quiz!
       </h1>
 
       <form
@@ -76,7 +76,7 @@ export default function Home() {
 
       <Link
         href="/host/create"
-        className="text-boom hover:text-boom-deep underline underline-offset-4 text-lg"
+        className="text-boom-electric hover:text-boom-lavender underline underline-offset-4 text-lg"
       >
         Host a game →
       </Link>

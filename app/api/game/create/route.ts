@@ -1,12 +1,32 @@
 import { NextRequest, NextResponse } from "next/server";
 import {
   Game,
+  Option,
   Question,
   generateCode,
   generateToken,
   getGame,
   saveGame,
 } from "@/lib/game";
+
+function isValidUrl(value: string): boolean {
+  try {
+    const url = new URL(value);
+    return url.protocol === "http:" || url.protocol === "https:";
+  } catch {
+    return false;
+  }
+}
+
+function isValidOption(o: unknown): o is Option {
+  if (typeof o !== "object" || o === null) return false;
+  const opt = o as Option;
+  const text = opt.text?.trim();
+  const imageUrl = opt.imageUrl?.trim();
+  if (!text && !imageUrl) return false;
+  if (imageUrl && !isValidUrl(imageUrl)) return false;
+  return true;
+}
 
 export async function POST(req: NextRequest) {
   let body: { questions?: Question[] };
@@ -30,7 +50,7 @@ export async function POST(req: NextRequest) {
       !Array.isArray(q.options) ||
       q.options.length < 2 ||
       q.options.length > 4 ||
-      q.options.some((o) => typeof o !== "string" || o.trim() === "") ||
+      !q.options.every(isValidOption) ||
       !Number.isInteger(q.correctIndex) ||
       q.correctIndex < 0 ||
       q.correctIndex >= q.options.length
@@ -53,7 +73,10 @@ export async function POST(req: NextRequest) {
     status: "lobby",
     questions: questions.map((q) => ({
       text: q.text.trim(),
-      options: q.options.map((o) => o.trim()),
+      options: q.options.map((o) => ({
+        text: o.text?.trim() || undefined,
+        imageUrl: o.imageUrl?.trim() || undefined,
+      })),
       correctIndex: q.correctIndex,
     })),
     currentQuestion: 0,

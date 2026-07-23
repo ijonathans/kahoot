@@ -5,9 +5,14 @@ export { ANSWER_GRACE_MS, GAME_TTL_SECONDS, QUESTION_MS } from "./constants";
 
 export type GameStatus = "lobby" | "question" | "reveal" | "finished";
 
+export interface Option {
+  text?: string;
+  imageUrl?: string;
+}
+
 export interface Question {
   text: string;
-  options: string[];
+  options: Option[];
   correctIndex: number;
 }
 

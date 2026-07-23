@@ -6,12 +6,13 @@ import Link from "next/link";
 import { usePollGame } from "@/lib/usePollGame";
 import { useSessionValue } from "@/lib/useSessionValue";
 import { QUESTION_MS } from "@/lib/constants";
+import PawIcon from "@/app/PawIcon";
 
 const ANSWER_STYLES = [
-  { bg: "bg-boom text-white", shape: "▲" },
-  { bg: "bg-boom-deep text-white", shape: "◆" },
-  { bg: "bg-boom-electric text-white", shape: "●" },
-  { bg: "bg-boom-lavender text-boom-deep", shape: "■" },
+  { bg: "bg-boom text-white" },
+  { bg: "bg-boom-deep text-white" },
+  { bg: "bg-boom-electric text-white" },
+  { bg: "bg-boom-lavender text-boom-deep" },
 ];
 
 export default function HostGame() {
@@ -92,10 +93,10 @@ export default function HostGame() {
   if (!hostToken) {
     return (
       <Center>
-        <p className="text-boom-deep text-xl">
+        <p className="text-boom-lavender text-xl">
           Host key for this game not found in this browser.
         </p>
-        <Link href="/host/create" className="text-boom underline">
+        <Link href="/host/create" className="text-boom-electric underline">
           Create a new game
         </Link>
       </Center>
@@ -105,8 +106,8 @@ export default function HostGame() {
   if (error) {
     return (
       <Center>
-        <p className="text-boom-deep text-xl">{error}</p>
-        <Link href="/host/create" className="text-boom underline">
+        <p className="text-boom-lavender text-xl">{error}</p>
+        <Link href="/host/create" className="text-boom-electric underline">
           Create a new game
         </Link>
       </Center>
@@ -116,22 +117,22 @@ export default function HostGame() {
   if (!state) {
     return (
       <Center>
-        <p className="text-boom-deep text-xl animate-pulse">Loading…</p>
+        <p className="text-boom-lavender text-xl animate-pulse">Loading…</p>
       </Center>
     );
   }
 
   return (
-    <main className="flex-1 flex flex-col bg-boom-ice p-4 sm:p-8">
+    <main className="flex-1 flex flex-col p-4 sm:p-8">
       {state.status === "lobby" && (
         <div className="flex-1 flex flex-col items-center justify-center gap-6">
-          <p className="text-boom-deep/80 text-xl">Join at this site with code</p>
+          <p className="text-boom-lavender/80 text-xl">Join at this site with code</p>
           <div className="bg-white border border-boom-lavender rounded-2xl shadow-xl px-10 py-6">
             <span className="text-6xl font-extrabold tracking-[0.3em] text-gray-900">
               {state.code}
             </span>
           </div>
-          <div className="text-boom-deep text-xl">
+          <div className="text-boom-lavender text-xl">
             {state.playerCount} player{state.playerCount === 1 ? "" : "s"}{" "}
             joined
           </div>
@@ -159,7 +160,7 @@ export default function HostGame() {
       {(state.status === "question" || state.status === "reveal") &&
         state.question && (
           <div className="flex-1 flex flex-col gap-6 max-w-3xl w-full mx-auto">
-            <div className="flex items-center justify-between text-boom-deep font-bold">
+            <div className="flex items-center justify-between text-boom-lavender font-bold">
               <span>
                 Question {state.currentQuestion + 1} / {state.totalQuestions}
               </span>
@@ -170,7 +171,7 @@ export default function HostGame() {
 
             {state.status === "question" && remainingMs !== null && (
               <div>
-                <div className="text-center text-6xl font-extrabold text-boom-deep mb-2">
+                <div className="text-center text-6xl font-extrabold text-boom-lavender mb-2">
                   {Math.ceil(remainingMs / 1000)}
                 </div>
                 <div className="h-3 bg-boom-lavender/50 rounded-full overflow-hidden">
@@ -195,16 +196,26 @@ export default function HostGame() {
                     key={i}
                     className={`${ANSWER_STYLES[i].bg} ${
                       dimmed ? "opacity-30" : ""
-                    } rounded-xl p-4 flex items-center gap-3 text-xl font-bold shadow`}
+                    } rounded-xl p-4 flex flex-col items-center gap-2 text-xl font-bold shadow overflow-hidden`}
                   >
-                    <span className="text-2xl">{ANSWER_STYLES[i].shape}</span>
-                    <span className="flex-1">{opt}</span>
-                    {state.status === "reveal" && (
-                      <span className="text-lg font-extrabold">
-                        {isCorrect && "✓ "}
-                        {state.answerCounts?.[i] ?? 0}
-                      </span>
+                    {opt.imageUrl && (
+                      // eslint-disable-next-line @next/next/no-img-element
+                      <img
+                        src={opt.imageUrl}
+                        alt=""
+                        className="w-full max-h-56 object-cover rounded-lg"
+                      />
                     )}
+                    <div className="w-full flex items-center justify-between gap-3">
+                      {!opt.imageUrl && <PawIcon className="w-7 h-7 shrink-0" />}
+                      <span className="flex-1">{opt.text}</span>
+                      {state.status === "reveal" && (
+                        <span className="text-lg font-extrabold shrink-0">
+                          {isCorrect && "✓ "}
+                          {state.answerCounts?.[i] ?? 0}
+                        </span>
+                      )}
+                    </div>
                   </div>
                 );
               })}
@@ -240,7 +251,7 @@ export default function HostGame() {
 
 function Center({ children }: { children: React.ReactNode }) {
   return (
-    <main className="flex-1 flex flex-col items-center justify-center gap-4 bg-boom-ice p-6">
+    <main className="flex-1 flex flex-col items-center justify-center gap-4 p-6">
       {children}
     </main>
   );
@@ -283,7 +294,7 @@ function Podium({
   const rest = entries.slice(3);
   return (
     <div className="flex-1 flex flex-col items-center justify-center gap-6 max-w-xl w-full mx-auto">
-      <h1 className="text-4xl font-extrabold text-boom-deep">🏆 Final Results</h1>
+      <h1 className="text-4xl font-extrabold text-boom-lavender">🏆 Final Results</h1>
       <div className="w-full flex flex-col gap-3">
         {top.map((e, i) => (
           <div
@@ -312,7 +323,7 @@ function Podium({
       </div>
       <Link
         href="/host/create"
-        className="text-boom hover:text-boom-deep underline underline-offset-4 text-lg"
+        className="text-boom-electric hover:text-boom-lavender underline underline-offset-4 text-lg"
       >
         Host another game →
       </Link>
