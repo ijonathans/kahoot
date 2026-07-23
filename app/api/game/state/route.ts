@@ -1,0 +1,76 @@
+import { NextRequest, NextResponse } from "next/server";
+import {
+  QUESTION_MS,
+  getAnswers,
+  getGame,
+  getPlayers,
+  getScores,
+  toLeaderboard,
+} from "@/lib/game";
+
+export async function GET(req: NextRequest) {
+  const params = req.nextUrl.searchParams;
+  const code = params.get("code")?.trim().toUpperCase();
+  const name = params.get("name")?.trim() || null;
+  const hostToken = params.get("hostToken") || null;
+
+  if (!code) {
+    return NextResponse.json({ error: "Code required" }, { status: 400 });
+  }
+
+  const game = await getGame(code);
+  if (!game) {
+    return NextResponse.json({ error: "Game not found" }, { status: 404 });
+  }
+
+  const isHost = hostToken !== null && hostToken === game.hostToken;
+  const players = await getPlayers(code);
+
+  const state: Record<string, unknown> = {
+    code: game.code,
+    status: game.status,
+    playerCount: players.length,
+    players,
+    totalQuestions: game.questions.length,
+    currentQuestion: game.currentQuestion,
+  };
+
+  if (game.status === "question" || game.status === "reveal") {
+    const question = game.questions[game.currentQuestion];
+    state.question = { text: question.text, options: question.options };
+
+    const answers = await getAnswers(code, game.currentQuestion);
+    state.answeredCount = Object.keys(answers).length;
+
+    if (game.status === "question" && game.questionStartedAt !== null) {
+      state.remainingMs = Math.max(
+        0,
+        QUESTION_MS - (Date.now() - game.questionStartedAt)
+      );
+    }
+
+    // correct answer hidden from players until reveal
+    if (game.status === "reveal" || isHost) {
+      state.correctIndex = question.correctIndex;
+    }
+
+    if (game.status === "reveal") {
+      if (name && answers[name]) {
+        state.yourAnswer = answers[name];
+      }
+      if (isHost) {
+        const counts = question.options.map(() => 0);
+        for (const a of Object.values(answers)) {
+          if (a.choice >= 0 && a.choice < counts.length) counts[a.choice]++;
+        }
+        state.answerCounts = counts;
+      }
+    }
+  }
+
+  if (game.status === "reveal" || game.status === "finished") {
+    state.leaderboard = toLeaderboard(await getScores(code));
+  }
+
+  return NextResponse.json(state);
+}

@@ -1,36 +1,39 @@
-This is a [Next.js](https://nextjs.org) project bootstrapped with [`create-next-app`](https://nextjs.org/docs/app/api-reference/cli/create-next-app).
+# Quiz! — Kahoot-style live multiplayer quiz
 
-## Getting Started
+Host builds a quiz, friends join from their phones with a 6-character code, every question runs 10 seconds, faster correct answers score more (500–1000 pts), final podium crowns the winner.
 
-First, run the development server:
+No database. Game state lives in **Upstash Redis** (free tier, pure cache with 2-hour TTL). Phones poll every second — no WebSockets needed, so everything runs on **Vercel**.
 
-```bash
-npm run dev
-# or
-yarn dev
-# or
-pnpm dev
-# or
-bun dev
-```
+## Setup
 
-Open [http://localhost:3000](http://localhost:3000) with your browser to see the result.
+1. Create a free Redis database at [console.upstash.com](https://console.upstash.com)
+2. Copy `.env.example` to `.env.local` and paste `UPSTASH_REDIS_REST_URL` + `UPSTASH_REDIS_REST_TOKEN` from the Upstash console ("REST API" section)
+3. ```bash
+   npm install
+   npm run dev
+   ```
+4. Open http://localhost:3000 → "Host a game" → build quiz → share the code
 
-You can start editing the page by modifying `app/page.tsx`. The page auto-updates as you edit the file.
+## Deploy to Vercel
 
-This project uses [`next/font`](https://nextjs.org/docs/app/building-your-application/optimizing/fonts) to automatically optimize and load [Geist](https://vercel.com/font), a new font family for Vercel.
+1. Push this repo to GitHub
+2. Import it at [vercel.com/new](https://vercel.com/new)
+3. Add the two `UPSTASH_REDIS_REST_*` environment variables in project settings (or install the Upstash integration from the Vercel Marketplace, which sets them automatically)
+4. Deploy — friends open the URL on their phones, enter code + name, play
 
-## Learn More
+## How it works
 
-To learn more about Next.js, take a look at the following resources:
+- **State**: one Redis JSON blob per game (`game:CODE`) + hashes for players, scores, and per-question answers. Atomic `HSETNX`/`HINCRBY` prevent double answers and score races. Everything expires after 2 hours.
+- **Timing**: server stores `questionStartedAt`; answers are scored server-side against it, so clients can't cheat the clock. Late answers (>10s + 1.5s network grace) are rejected.
+- **Sync**: clients poll `/api/game/state` every 1s. The correct answer is stripped from player responses until the reveal phase.
+- **Host control**: a `hostToken` (kept in the host browser's sessionStorage) gates start/advance. The host screen auto-advances when the timer expires or everyone has answered.
 
-- [Next.js Documentation](https://nextjs.org/docs) - learn about Next.js features and API.
-- [Learn Next.js](https://nextjs.org/learn) - an interactive Next.js tutorial.
+## Routes
 
-You can check out [the Next.js GitHub repository](https://github.com/vercel/next.js) - your feedback and contributions are welcome!
-
-## Deploy on Vercel
-
-The easiest way to deploy your Next.js app is to use the [Vercel Platform](https://vercel.com/new?utm_medium=default-template&filter=next.js&utm_source=create-next-app&utm_campaign=create-next-app-readme) from the creators of Next.js.
-
-Check out our [Next.js deployment documentation](https://nextjs.org/docs/app/building-your-application/deploying) for more details.
+| Route | Purpose |
+|---|---|
+| `/` | Join with code + name |
+| `/host/create` | Quiz builder |
+| `/host/[code]` | Host screen: lobby → questions → leaderboard → podium |
+| `/play/[code]` | Player screen (phone) |
+| `/api/game/*` | create, join, start, advance, answer, state |
