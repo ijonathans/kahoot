@@ -1,7 +1,7 @@
 @import "tailwindcss";
 
 :root {
-  --background: #ffffff;
+  --background: #f4f2ff; /* Ice White Accent */
   --foreground: #171717;
 }
 

@@ -8,10 +8,10 @@ import { useSessionValue } from "@/lib/useSessionValue";
 import { QUESTION_MS } from "@/lib/constants";
 
 const ANSWER_STYLES = [
-  { bg: "bg-red-500", shape: "▲" },
-  { bg: "bg-blue-500", shape: "◆" },
-  { bg: "bg-yellow-500", shape: "●" },
-  { bg: "bg-green-600", shape: "■" },
+  { bg: "bg-boom text-white", shape: "▲" },
+  { bg: "bg-boom-deep text-white", shape: "◆" },
+  { bg: "bg-boom-electric text-white", shape: "●" },
+  { bg: "bg-boom-lavender text-boom-deep", shape: "■" },
 ];
 
 export default function HostGame() {
@@ -92,10 +92,10 @@ export default function HostGame() {
   if (!hostToken) {
     return (
       <Center>
-        <p className="text-white text-xl">
+        <p className="text-boom-deep text-xl">
           Host key for this game not found in this browser.
         </p>
-        <Link href="/host/create" className="text-white underline">
+        <Link href="/host/create" className="text-boom underline">
           Create a new game
         </Link>
       </Center>
@@ -105,8 +105,8 @@ export default function HostGame() {
   if (error) {
     return (
       <Center>
-        <p className="text-white text-xl">{error}</p>
-        <Link href="/host/create" className="text-white underline">
+        <p className="text-boom-deep text-xl">{error}</p>
+        <Link href="/host/create" className="text-boom underline">
           Create a new game
         </Link>
       </Center>
@@ -116,22 +116,22 @@ export default function HostGame() {
   if (!state) {
     return (
       <Center>
-        <p className="text-white text-xl animate-pulse">Loading…</p>
+        <p className="text-boom-deep text-xl animate-pulse">Loading…</p>
       </Center>
     );
   }
 
   return (
-    <main className="flex-1 flex flex-col bg-gradient-to-br from-boom to-boom-deep p-4 sm:p-8">
+    <main className="flex-1 flex flex-col bg-boom-ice p-4 sm:p-8">
       {state.status === "lobby" && (
         <div className="flex-1 flex flex-col items-center justify-center gap-6">
-          <p className="text-white/80 text-xl">Join at this site with code</p>
-          <div className="bg-white rounded-2xl shadow-xl px-10 py-6">
+          <p className="text-boom-deep/80 text-xl">Join at this site with code</p>
+          <div className="bg-white border border-boom-lavender rounded-2xl shadow-xl px-10 py-6">
             <span className="text-6xl font-extrabold tracking-[0.3em] text-gray-900">
               {state.code}
             </span>
           </div>
-          <div className="text-white text-xl">
+          <div className="text-boom-deep text-xl">
             {state.playerCount} player{state.playerCount === 1 ? "" : "s"}{" "}
             joined
           </div>
@@ -139,17 +139,17 @@ export default function HostGame() {
             {state.players.map((p) => (
               <span
                 key={p}
-                className="bg-white/20 text-white font-medium rounded-full px-4 py-1"
+                className="bg-boom-lavender/40 text-boom-deep font-medium rounded-full px-4 py-1"
               >
                 {p}
               </span>
             ))}
           </div>
-          {actionError && <p className="text-red-200">{actionError}</p>}
+          {actionError && <p className="text-red-600">{actionError}</p>}
           <button
             onClick={start}
             disabled={state.playerCount === 0}
-            className="bg-green-500 hover:bg-green-600 disabled:opacity-50 text-white text-2xl font-extrabold rounded-xl px-10 py-4 shadow-lg transition-colors"
+            className="bg-boom hover:bg-boom-deep disabled:opacity-50 text-white text-2xl font-extrabold rounded-xl px-10 py-4 shadow-lg transition-colors"
           >
             Start Game
           </button>
@@ -159,7 +159,7 @@ export default function HostGame() {
       {(state.status === "question" || state.status === "reveal") &&
         state.question && (
           <div className="flex-1 flex flex-col gap-6 max-w-3xl w-full mx-auto">
-            <div className="flex items-center justify-between text-white font-bold">
+            <div className="flex items-center justify-between text-boom-deep font-bold">
               <span>
                 Question {state.currentQuestion + 1} / {state.totalQuestions}
               </span>
@@ -170,19 +170,19 @@ export default function HostGame() {
 
             {state.status === "question" && remainingMs !== null && (
               <div>
-                <div className="text-center text-6xl font-extrabold text-white mb-2">
+                <div className="text-center text-6xl font-extrabold text-boom-deep mb-2">
                   {Math.ceil(remainingMs / 1000)}
                 </div>
-                <div className="h-3 bg-white/20 rounded-full overflow-hidden">
+                <div className="h-3 bg-boom-lavender/50 rounded-full overflow-hidden">
                   <div
-                    className="h-full bg-yellow-400 transition-[width] duration-100 ease-linear"
+                    className="h-full bg-boom transition-[width] duration-100 ease-linear"
                     style={{ width: `${(remainingMs / QUESTION_MS) * 100}%` }}
                   />
                 </div>
               </div>
             )}
 
-            <h2 className="bg-white rounded-2xl shadow-xl p-6 text-2xl sm:text-3xl font-bold text-gray-900 text-center">
+            <h2 className="bg-white border border-boom-lavender rounded-2xl shadow-xl p-6 text-2xl sm:text-3xl font-bold text-gray-900 text-center">
               {state.question.text}
             </h2>
 
@@ -195,7 +195,7 @@ export default function HostGame() {
                     key={i}
                     className={`${ANSWER_STYLES[i].bg} ${
                       dimmed ? "opacity-30" : ""
-                    } text-white rounded-xl p-4 flex items-center gap-3 text-xl font-bold shadow`}
+                    } rounded-xl p-4 flex items-center gap-3 text-xl font-bold shadow`}
                   >
                     <span className="text-2xl">{ANSWER_STYLES[i].shape}</span>
                     <span className="flex-1">{opt}</span>
@@ -216,11 +216,11 @@ export default function HostGame() {
                   <Leaderboard entries={state.leaderboard.slice(0, 5)} />
                 )}
                 {actionError && (
-                  <p className="text-red-200 text-center">{actionError}</p>
+                  <p className="text-red-600 text-center">{actionError}</p>
                 )}
                 <button
                   onClick={advance}
-                  className="bg-green-500 hover:bg-green-600 text-white text-xl font-extrabold rounded-xl p-4 shadow-lg transition-colors"
+                  className="bg-boom hover:bg-boom-deep text-white text-xl font-extrabold rounded-xl p-4 shadow-lg transition-colors"
                 >
                   {state.currentQuestion + 1 < state.totalQuestions
                     ? "Next Question →"
@@ -240,7 +240,7 @@ export default function HostGame() {
 
 function Center({ children }: { children: React.ReactNode }) {
   return (
-    <main className="flex-1 flex flex-col items-center justify-center gap-4 bg-gradient-to-br from-boom to-boom-deep p-6">
+    <main className="flex-1 flex flex-col items-center justify-center gap-4 bg-boom-ice p-6">
       {children}
     </main>
   );
@@ -252,15 +252,15 @@ function Leaderboard({
   entries: { name: string; score: number; rank: number }[];
 }) {
   return (
-    <div className="bg-white/10 rounded-2xl p-4">
-      <h3 className="text-white font-bold text-lg mb-2 text-center">
+    <div className="bg-white border border-boom-lavender rounded-2xl p-4">
+      <h3 className="text-boom-deep font-bold text-lg mb-2 text-center">
         Leaderboard
       </h3>
       <ol className="flex flex-col gap-1">
         {entries.map((e) => (
           <li
             key={e.name}
-            className="flex justify-between text-white bg-white/10 rounded-lg px-4 py-2"
+            className="flex justify-between text-boom-deep bg-boom-ice rounded-lg px-4 py-2"
           >
             <span className="font-bold">
               {e.rank}. {e.name}
@@ -283,12 +283,12 @@ function Podium({
   const rest = entries.slice(3);
   return (
     <div className="flex-1 flex flex-col items-center justify-center gap-6 max-w-xl w-full mx-auto">
-      <h1 className="text-4xl font-extrabold text-white">🏆 Final Results</h1>
+      <h1 className="text-4xl font-extrabold text-boom-deep">🏆 Final Results</h1>
       <div className="w-full flex flex-col gap-3">
         {top.map((e, i) => (
           <div
             key={e.name}
-            className={`flex items-center justify-between bg-white rounded-2xl shadow-xl px-6 ${
+            className={`flex items-center justify-between bg-white border border-boom-lavender rounded-2xl shadow-xl px-6 ${
               i === 0 ? "py-6 text-2xl" : "py-4 text-xl"
             } font-extrabold text-gray-900`}
           >
@@ -301,7 +301,7 @@ function Podium({
         {rest.map((e) => (
           <div
             key={e.name}
-            className="flex items-center justify-between bg-white/20 text-white rounded-xl px-6 py-2 font-medium"
+            className="flex items-center justify-between bg-white/70 text-boom-deep rounded-xl px-6 py-2 font-medium"
           >
             <span>
               {e.rank}. {e.name}
@@ -312,7 +312,7 @@ function Podium({
       </div>
       <Link
         href="/host/create"
-        className="text-white/90 hover:text-white underline underline-offset-4 text-lg"
+        className="text-boom hover:text-boom-deep underline underline-offset-4 text-lg"
       >
         Host another game →
       </Link>

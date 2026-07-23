@@ -17,10 +17,10 @@ const emptyQuestion = (): DraftQuestion => ({
 });
 
 const OPTION_COLORS = [
-  "border-red-500",
-  "border-blue-500",
-  "border-yellow-500",
-  "border-green-600",
+  "border-boom",
+  "border-boom-deep",
+  "border-boom-electric",
+  "border-boom-lavender",
 ];
 
 export default function CreateGame() {
@@ -98,11 +98,11 @@ export default function CreateGame() {
   }
 
   return (
-    <main className="flex-1 bg-gradient-to-br from-boom to-boom-deep p-4 sm:p-8">
+    <main className="flex-1 bg-boom-ice p-4 sm:p-8">
       <div className="max-w-2xl mx-auto flex flex-col gap-6">
         <div className="flex items-center justify-between">
-          <h1 className="text-3xl font-extrabold text-white">Build your quiz</h1>
-          <Link href="/" className="text-white/80 hover:text-white underline">
+          <h1 className="text-3xl font-extrabold text-boom-deep">Build your quiz</h1>
+          <Link href="/" className="text-boom hover:text-boom-deep underline">
             ← Home
           </Link>
         </div>
@@ -110,7 +110,7 @@ export default function CreateGame() {
         {questions.map((q, i) => (
           <div
             key={i}
-            className="bg-white rounded-2xl shadow-xl p-5 flex flex-col gap-3"
+            className="bg-white border border-boom-lavender rounded-2xl shadow-xl p-5 flex flex-col gap-3"
           >
             <div className="flex items-center justify-between">
               <span className="font-bold text-gray-500">Question {i + 1}</span>
@@ -142,7 +142,7 @@ export default function CreateGame() {
                     name={`correct-${i}`}
                     checked={q.correctIndex === oi}
                     onChange={() => update(i, { correctIndex: oi })}
-                    className="w-5 h-5 accent-green-600 shrink-0"
+                    className="w-5 h-5 accent-boom shrink-0"
                     title="Mark as correct answer"
                   />
                   <input
@@ -164,7 +164,7 @@ export default function CreateGame() {
 
         <button
           onClick={() => setQuestions((qs) => [...qs, emptyQuestion()])}
-          className="bg-white/20 hover:bg-white/30 text-white font-bold rounded-xl p-3 border-2 border-dashed border-white/50 transition-colors"
+          className="bg-boom/10 hover:bg-boom/20 text-boom font-bold rounded-xl p-3 border-2 border-dashed border-boom/40 transition-colors"
         >
           + Add question
         </button>
@@ -178,7 +178,7 @@ export default function CreateGame() {
         <button
           onClick={create}
           disabled={creating}
-          className="bg-green-500 hover:bg-green-600 disabled:opacity-50 text-white text-xl font-extrabold rounded-xl p-4 shadow-lg transition-colors"
+          className="bg-boom hover:bg-boom-deep disabled:opacity-50 text-white text-xl font-extrabold rounded-xl p-4 shadow-lg transition-colors"
         >
           {creating ? "Creating…" : "Create Game"}
         </button>

@@ -36,14 +36,14 @@ export default function Home() {
   }
 
   return (
-    <main className="flex-1 flex flex-col items-center justify-center gap-8 p-6 bg-gradient-to-br from-boom to-boom-deep">
-      <h1 className="text-5xl font-extrabold text-white drop-shadow-lg">
+    <main className="flex-1 flex flex-col items-center justify-center gap-8 p-6 bg-boom-ice">
+      <h1 className="text-5xl font-extrabold text-boom-deep">
         Quiz!
       </h1>
 
       <form
         onSubmit={join}
-        className="w-full max-w-sm bg-white rounded-2xl shadow-xl p-6 flex flex-col gap-4"
+        className="w-full max-w-sm bg-white border border-boom-lavender rounded-2xl shadow-xl p-6 flex flex-col gap-4"
       >
         <input
           value={code}
@@ -76,7 +76,7 @@ export default function Home() {
 
       <Link
         href="/host/create"
-        className="text-white/90 hover:text-white underline underline-offset-4 text-lg"
+        className="text-boom hover:text-boom-deep underline underline-offset-4 text-lg"
       >
         Host a game →
       </Link>
