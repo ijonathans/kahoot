@@ -36,7 +36,7 @@ export default function Home() {
   }
 
   return (
-    <main className="flex-1 flex flex-col items-center justify-center gap-8 p-6 bg-gradient-to-br from-indigo-600 to-purple-700">
+    <main className="flex-1 flex flex-col items-center justify-center gap-8 p-6 bg-gradient-to-br from-boom to-boom-deep">
       <h1 className="text-5xl font-extrabold text-white drop-shadow-lg">
         Quiz!
       </h1>
@@ -52,7 +52,7 @@ export default function Home() {
           maxLength={6}
           autoCapitalize="characters"
           autoComplete="off"
-          className="text-center text-2xl font-bold tracking-widest border-2 border-gray-300 rounded-lg p-3 text-gray-900 placeholder-gray-400 focus:border-indigo-500 outline-none"
+          className="text-center text-2xl font-bold tracking-widest border-2 border-gray-300 rounded-lg p-3 text-gray-900 placeholder-gray-400 focus:border-boom-electric outline-none"
         />
         <input
           value={name}
@@ -60,7 +60,7 @@ export default function Home() {
           placeholder="Your name"
           maxLength={20}
           autoComplete="off"
-          className="text-center text-xl border-2 border-gray-300 rounded-lg p-3 text-gray-900 placeholder-gray-400 focus:border-indigo-500 outline-none"
+          className="text-center text-xl border-2 border-gray-300 rounded-lg p-3 text-gray-900 placeholder-gray-400 focus:border-boom-electric outline-none"
         />
         {error && (
           <p className="text-red-600 text-center font-medium">{error}</p>
@@ -68,7 +68,7 @@ export default function Home() {
         <button
           type="submit"
           disabled={joining || !code.trim() || !name.trim()}
-          className="bg-indigo-600 hover:bg-indigo-700 disabled:opacity-50 text-white text-xl font-bold rounded-lg p-3 transition-colors"
+          className="bg-boom hover:bg-boom-deep disabled:opacity-50 text-white text-xl font-bold rounded-lg p-3 transition-colors"
         >
           {joining ? "Joining…" : "Join Game"}
         </button>

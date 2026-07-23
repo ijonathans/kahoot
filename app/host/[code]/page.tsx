@@ -122,7 +122,7 @@ export default function HostGame() {
   }
 
   return (
-    <main className="flex-1 flex flex-col bg-gradient-to-br from-indigo-600 to-purple-700 p-4 sm:p-8">
+    <main className="flex-1 flex flex-col bg-gradient-to-br from-boom to-boom-deep p-4 sm:p-8">
       {state.status === "lobby" && (
         <div className="flex-1 flex flex-col items-center justify-center gap-6">
           <p className="text-white/80 text-xl">Join at this site with code</p>
@@ -240,7 +240,7 @@ export default function HostGame() {
 
 function Center({ children }: { children: React.ReactNode }) {
   return (
-    <main className="flex-1 flex flex-col items-center justify-center gap-4 bg-gradient-to-br from-indigo-600 to-purple-700 p-6">
+    <main className="flex-1 flex flex-col items-center justify-center gap-4 bg-gradient-to-br from-boom to-boom-deep p-6">
       {children}
     </main>
   );

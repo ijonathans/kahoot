@@ -58,7 +58,7 @@ export default function PlayGame() {
         </p>
         <Link
           href="/"
-          className="bg-white text-indigo-700 font-bold rounded-xl px-6 py-3"
+          className="bg-white text-boom-deep font-bold rounded-xl px-6 py-3"
         >
           Join with code
         </Link>
@@ -89,7 +89,7 @@ export default function PlayGame() {
   const myRank = state.leaderboard?.find((e) => e.name === name);
 
   return (
-    <main className="flex-1 flex flex-col bg-gradient-to-br from-indigo-600 to-purple-700 p-4">
+    <main className="flex-1 flex flex-col bg-gradient-to-br from-boom to-boom-deep p-4">
       <div className="flex items-center justify-between text-white/90 font-medium mb-4">
         <span>{name}</span>
         <span>{state.code}</span>

@@ -12,6 +12,15 @@
   --font-mono: var(--font-geist-mono);
 }
 
+@theme {
+  /* Brand palette */
+  --color-boom: #6a38d9; /* Primary Boom Purple */
+  --color-boom-deep: #4b1fa8; /* Deep Purple */
+  --color-boom-electric: #8b5cf6; /* Electric Violet */
+  --color-boom-lavender: #c4b5fd; /* Bright Lavender */
+  --color-boom-ice: #f4f2ff; /* Ice White Accent */
+}
+
 @media (prefers-color-scheme: dark) {
   :root {
     --background: #0a0a0a;

@@ -98,7 +98,7 @@ export default function CreateGame() {
   }
 
   return (
-    <main className="flex-1 bg-gradient-to-br from-indigo-600 to-purple-700 p-4 sm:p-8">
+    <main className="flex-1 bg-gradient-to-br from-boom to-boom-deep p-4 sm:p-8">
       <div className="max-w-2xl mx-auto flex flex-col gap-6">
         <div className="flex items-center justify-between">
           <h1 className="text-3xl font-extrabold text-white">Build your quiz</h1>
@@ -129,7 +129,7 @@ export default function CreateGame() {
               value={q.text}
               onChange={(e) => update(i, { text: e.target.value })}
               placeholder="Type your question…"
-              className="text-lg border-2 border-gray-300 rounded-lg p-3 text-gray-900 placeholder-gray-400 focus:border-indigo-500 outline-none"
+              className="text-lg border-2 border-gray-300 rounded-lg p-3 text-gray-900 placeholder-gray-400 focus:border-boom-electric outline-none"
             />
             <div className="grid grid-cols-1 sm:grid-cols-2 gap-2">
               {q.options.map((opt, oi) => (
