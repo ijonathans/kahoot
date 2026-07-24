@@ -186,7 +186,7 @@ export default function PlayGame() {
             </div>
           ) : (
             <>
-              <div className="flex-1 grid grid-cols-2 gap-3">
+              <div className="flex-1 grid grid-cols-2 gap-3 content-center">
                 {state.question.options.map((opt, i) => {
                   const isMulti = state.question!.type === "multiple";
                   const isSelected = isMulti && selected.has(i);
@@ -197,7 +197,7 @@ export default function PlayGame() {
                         isMulti ? toggleSelected(i) : submit([i])
                       }
                       disabled={submitting}
-                      className={`${ANSWER_STYLES[i].bg} disabled:opacity-60 rounded-2xl p-3 flex flex-col items-center justify-center gap-2 shadow-lg transition-transform active:scale-95 overflow-hidden ${
+                      className={`${ANSWER_STYLES[i].bg} disabled:opacity-60 aspect-square rounded-2xl p-3 flex flex-col items-center justify-center gap-2 shadow-lg transition-transform active:scale-95 overflow-hidden ${
                         isSelected ? "ring-4 ring-white scale-95" : ""
                       }`}
                     >
@@ -206,7 +206,7 @@ export default function PlayGame() {
                         <img
                           src={opt.imageUrl}
                           alt=""
-                          className="w-full flex-1 min-h-0 object-cover rounded-lg"
+                          className="w-full flex-1 min-h-0 object-contain rounded-lg"
                         />
                       ) : (
                         <PawIcon className="w-8 h-8" />
