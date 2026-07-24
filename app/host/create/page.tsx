@@ -4,11 +4,16 @@ import { useRef, useState } from "react";
 import { useRouter } from "next/navigation";
 import Link from "next/link";
 
-type DraftQuestionType = "single" | "multiple";
+type DraftQuestionType = "single" | "multiple" | "input";
 
 interface DraftOption {
   text: string;
   imageUrl: string;
+}
+
+interface DraftBlank {
+  label: string;
+  answer: string;
 }
 
 interface DraftQuestion {
@@ -16,15 +21,18 @@ interface DraftQuestion {
   options: DraftOption[];
   type: DraftQuestionType;
   correctIndexes: number[];
+  blanks: DraftBlank[];
 }
 
 const emptyOption = (): DraftOption => ({ text: "", imageUrl: "" });
+const emptyBlank = (): DraftBlank => ({ label: "", answer: "" });
 
 const emptyQuestion = (): DraftQuestion => ({
   text: "",
   options: [emptyOption(), emptyOption(), emptyOption(), emptyOption()],
   type: "single",
   correctIndexes: [0],
+  blanks: [emptyBlank()],
 });
 
 const OPTION_COLORS = [
@@ -43,11 +51,30 @@ function isDraftOption(o: unknown): o is DraftOption {
   );
 }
 
+function isDraftBlank(b: unknown): b is DraftBlank {
+  return (
+    typeof b === "object" &&
+    b !== null &&
+    typeof (b as DraftBlank).label === "string" &&
+    typeof (b as DraftBlank).answer === "string"
+  );
+}
+
 function isDraftQuestion(q: unknown): q is DraftQuestion {
   if (typeof q !== "object" || q === null) return false;
   const question = q as DraftQuestion;
+  if (typeof question.text !== "string") return false;
+
+  if (question.type === "input") {
+    return (
+      Array.isArray(question.blanks) &&
+      question.blanks.length > 0 &&
+      question.blanks.length <= 4 &&
+      question.blanks.every(isDraftBlank)
+    );
+  }
+
   return (
-    typeof question.text === "string" &&
     Array.isArray(question.options) &&
     question.options.length >= 2 &&
     question.options.length <= 4 &&
@@ -141,6 +168,39 @@ export default function CreateGame() {
     );
   }
 
+  function updateBlank(i: number, bi: number, patch: Partial<DraftBlank>) {
+    setQuestions((qs) =>
+      qs.map((q, idx) =>
+        idx === i
+          ? {
+              ...q,
+              blanks: q.blanks.map((b, j) =>
+                j === bi ? { ...b, ...patch } : b
+              ),
+            }
+          : q
+      )
+    );
+  }
+
+  function addBlank(i: number) {
+    setQuestions((qs) =>
+      qs.map((q, idx) =>
+        idx === i && q.blanks.length < 4
+          ? { ...q, blanks: [...q.blanks, emptyBlank()] }
+          : q
+      )
+    );
+  }
+
+  function removeBlank(i: number, bi: number) {
+    setQuestions((qs) =>
+      qs.map((q, idx) =>
+        idx === i ? { ...q, blanks: q.blanks.filter((_, j) => j !== bi) } : q
+      )
+    );
+  }
+
   function toggleCorrect(i: number, oi: number) {
     setQuestions((qs) =>
       qs.map((q, idx) => {
@@ -167,6 +227,23 @@ export default function CreateGame() {
         setError(`Question ${i + 1}: text is empty`);
         return;
       }
+
+      if (q.type === "input") {
+        const blanks = q.blanks
+          .map((b) => ({ label: b.label.trim(), answer: b.answer.trim() }))
+          .filter((b) => b.label !== "" || b.answer !== "");
+        if (blanks.length === 0) {
+          setError(`Question ${i + 1}: need at least 1 input`);
+          return;
+        }
+        if (blanks.some((b) => b.label === "" || b.answer === "")) {
+          setError(`Question ${i + 1}: every input needs a name and answer`);
+          return;
+        }
+        cleaned.push({ text: q.text.trim(), type: q.type, blanks });
+        continue;
+      }
+
       const filled = q.options
         .map((o, idx) => ({
           text: o.text.trim(),
@@ -304,62 +381,124 @@ export default function CreateGame() {
               >
                 Multiple answers
               </button>
+              <button
+                type="button"
+                onClick={() => setQuestionType(i, "input")}
+                className={`rounded-lg px-3 py-1.5 border-2 transition-colors ${
+                  q.type === "input"
+                    ? "bg-boom text-white border-boom"
+                    : "border-gray-300 text-gray-500"
+                }`}
+              >
+                Input (30s)
+              </button>
             </div>
-            <div className="grid grid-cols-1 sm:grid-cols-2 gap-2">
-              {q.options.map((opt, oi) => (
-                <div
-                  key={oi}
-                  className={`flex flex-col gap-2 border-2 ${OPTION_COLORS[oi]} rounded-lg p-2`}
-                >
-                  <div className="flex items-center gap-2">
-                    <input
-                      type={q.type === "single" ? "radio" : "checkbox"}
-                      name={`correct-${i}`}
-                      checked={q.correctIndexes.includes(oi)}
-                      onChange={() => toggleCorrect(i, oi)}
-                      className="w-5 h-5 accent-boom shrink-0"
-                      title="Mark as correct answer"
-                    />
-                    <input
-                      value={opt.text}
-                      onChange={(e) =>
-                        updateOption(i, oi, { text: e.target.value })
-                      }
-                      placeholder={
-                        oi < 2
-                          ? `Answer ${oi + 1}`
-                          : `Answer ${oi + 1} (optional)`
-                      }
-                      className="flex-1 min-w-0 text-gray-900 placeholder-gray-400 outline-none"
-                    />
-                  </div>
-                  <div className="flex items-center gap-2 pl-7">
-                    <input
-                      value={opt.imageUrl}
-                      onChange={(e) =>
-                        updateOption(i, oi, { imageUrl: e.target.value })
-                      }
-                      placeholder="Image URL (optional)"
-                      className="flex-1 min-w-0 text-sm text-gray-900 placeholder-gray-400 outline-none border-t border-gray-200 pt-2"
-                    />
-                    {opt.imageUrl.trim() && (
-                      // eslint-disable-next-line @next/next/no-img-element
-                      <img
-                        src={opt.imageUrl.trim()}
-                        alt=""
-                        className="w-10 h-10 object-cover rounded shrink-0"
+
+            {q.type === "input" ? (
+              <>
+                <div className="flex flex-col gap-2">
+                  {q.blanks.map((blank, bi) => (
+                    <div key={bi} className="flex items-center gap-2">
+                      <input
+                        value={blank.label}
+                        onChange={(e) =>
+                          updateBlank(i, bi, { label: e.target.value })
+                        }
+                        placeholder="Input name (e.g. Make)"
+                        className="flex-1 min-w-0 border-2 border-gray-300 rounded-lg p-2 text-gray-900 placeholder-gray-400 focus:border-boom-electric outline-none"
                       />
-                    )}
-                  </div>
+                      <input
+                        value={blank.answer}
+                        onChange={(e) =>
+                          updateBlank(i, bi, { answer: e.target.value })
+                        }
+                        placeholder="Correct answer (e.g. Honda)"
+                        className="flex-1 min-w-0 border-2 border-gray-300 rounded-lg p-2 text-gray-900 placeholder-gray-400 focus:border-boom-electric outline-none"
+                      />
+                      {q.blanks.length > 1 && (
+                        <button
+                          onClick={() => removeBlank(i, bi)}
+                          className="text-red-500 hover:text-red-700 text-sm font-medium shrink-0"
+                        >
+                          Remove
+                        </button>
+                      )}
+                    </div>
+                  ))}
                 </div>
-              ))}
-            </div>
-            <p className="text-xs text-gray-400">
-              {q.type === "single"
-                ? "Select the radio button next to the correct answer."
-                : "Check every correct answer — players get full credit only for selecting all of them."}{" "}
-              Each answer needs text, an image URL, or both.
-            </p>
+                {q.blanks.length < 4 && (
+                  <button
+                    onClick={() => addBlank(i)}
+                    className="bg-boom/10 hover:bg-boom/20 text-boom font-bold rounded-lg p-2 border-2 border-dashed border-boom/40 transition-colors text-sm"
+                  >
+                    + Add input
+                  </button>
+                )}
+                <p className="text-xs text-gray-400">
+                  Players get 30 seconds to type an answer for each input.
+                  Credit is proportional to how many inputs they get right
+                  (case and spacing don&apos;t matter).
+                </p>
+              </>
+            ) : (
+              <>
+                <div className="grid grid-cols-1 sm:grid-cols-2 gap-2">
+                  {q.options.map((opt, oi) => (
+                    <div
+                      key={oi}
+                      className={`flex flex-col gap-2 border-2 ${OPTION_COLORS[oi]} rounded-lg p-2`}
+                    >
+                      <div className="flex items-center gap-2">
+                        <input
+                          type={q.type === "single" ? "radio" : "checkbox"}
+                          name={`correct-${i}`}
+                          checked={q.correctIndexes.includes(oi)}
+                          onChange={() => toggleCorrect(i, oi)}
+                          className="w-5 h-5 accent-boom shrink-0"
+                          title="Mark as correct answer"
+                        />
+                        <input
+                          value={opt.text}
+                          onChange={(e) =>
+                            updateOption(i, oi, { text: e.target.value })
+                          }
+                          placeholder={
+                            oi < 2
+                              ? `Answer ${oi + 1}`
+                              : `Answer ${oi + 1} (optional)`
+                          }
+                          className="flex-1 min-w-0 text-gray-900 placeholder-gray-400 outline-none"
+                        />
+                      </div>
+                      <div className="flex items-center gap-2 pl-7">
+                        <input
+                          value={opt.imageUrl}
+                          onChange={(e) =>
+                            updateOption(i, oi, { imageUrl: e.target.value })
+                          }
+                          placeholder="Image URL (optional)"
+                          className="flex-1 min-w-0 text-sm text-gray-900 placeholder-gray-400 outline-none border-t border-gray-200 pt-2"
+                        />
+                        {opt.imageUrl.trim() && (
+                          // eslint-disable-next-line @next/next/no-img-element
+                          <img
+                            src={opt.imageUrl.trim()}
+                            alt=""
+                            className="w-10 h-10 object-cover rounded shrink-0"
+                          />
+                        )}
+                      </div>
+                    </div>
+                  ))}
+                </div>
+                <p className="text-xs text-gray-400">
+                  {q.type === "single"
+                    ? "Select the radio button next to the correct answer."
+                    : "Check every correct answer — players get full credit only for selecting all of them."}{" "}
+                  Each answer needs text, an image URL, or both.
+                </p>
+              </>
+            )}
           </div>
         ))}
 

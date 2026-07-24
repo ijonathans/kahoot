@@ -6,8 +6,8 @@ export default function PawIcon({ className }: { className?: string }) {
       style={{
         display: "inline-block",
         backgroundColor: "currentColor",
-        WebkitMaskImage: "url(/paw.svg)",
-        maskImage: "url(/paw.svg)",
+        WebkitMaskImage: "url(/plane.svg)",
+        maskImage: "url(/plane.svg)",
         WebkitMaskRepeat: "no-repeat",
         maskRepeat: "no-repeat",
         WebkitMaskPosition: "center",

@@ -5,7 +5,6 @@ import { useParams } from "next/navigation";
 import Link from "next/link";
 import { usePollGame } from "@/lib/usePollGame";
 import { useSessionValue } from "@/lib/useSessionValue";
-import { QUESTION_MS } from "@/lib/constants";
 import PawIcon from "@/app/PawIcon";
 
 const ANSWER_STYLES = [
@@ -177,7 +176,11 @@ export default function HostGame() {
                 <div className="h-3 bg-boom-lavender/50 rounded-full overflow-hidden">
                   <div
                     className="h-full bg-boom transition-[width] duration-100 ease-linear"
-                    style={{ width: `${(remainingMs / QUESTION_MS) * 100}%` }}
+                    style={{
+                      width: `${
+                        (remainingMs / state.question.durationMs) * 100
+                      }%`,
+                    }}
                   />
                 </div>
               </div>
@@ -187,39 +190,59 @@ export default function HostGame() {
               {state.question.text}
             </h2>
 
-            <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
-              {state.question.options.map((opt, i) => {
-                const isCorrect = state.correctIndexes?.includes(i) ?? false;
-                const dimmed = state.status === "reveal" && !isCorrect;
-                return (
+            {state.question.type === "input" ? (
+              <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
+                {state.question.blankLabels.map((label, i) => (
                   <div
                     key={i}
-                    className={`${ANSWER_STYLES[i].bg} ${
-                      dimmed ? "opacity-30" : ""
-                    } rounded-xl p-4 flex flex-col items-center gap-2 text-xl font-bold shadow overflow-hidden`}
+                    className="bg-white border border-boom-lavender rounded-xl p-4 flex flex-col gap-1"
                   >
-                    {opt.imageUrl && (
-                      // eslint-disable-next-line @next/next/no-img-element
-                      <img
-                        src={opt.imageUrl}
-                        alt=""
-                        className="w-full max-h-56 object-cover rounded-lg"
-                      />
+                    <span className="text-boom-deep font-bold">{label}</span>
+                    {state.status === "reveal" && (
+                      <span className="text-boom text-lg font-extrabold">
+                        {state.blankAnswers?.[i]}
+                      </span>
                     )}
-                    <div className="w-full flex items-center justify-between gap-3">
-                      {!opt.imageUrl && <PawIcon className="w-7 h-7 shrink-0" />}
-                      <span className="flex-1">{opt.text}</span>
-                      {state.status === "reveal" && (
-                        <span className="text-lg font-extrabold shrink-0">
-                          {isCorrect && "✓ "}
-                          {state.answerCounts?.[i] ?? 0}
-                        </span>
-                      )}
-                    </div>
                   </div>
-                );
-              })}
-            </div>
+                ))}
+              </div>
+            ) : (
+              <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
+                {state.question.options.map((opt, i) => {
+                  const isCorrect = state.correctIndexes?.includes(i) ?? false;
+                  const dimmed = state.status === "reveal" && !isCorrect;
+                  return (
+                    <div
+                      key={i}
+                      className={`${ANSWER_STYLES[i].bg} ${
+                        dimmed ? "opacity-30" : ""
+                      } rounded-xl p-4 flex flex-col items-center gap-2 text-xl font-bold shadow overflow-hidden`}
+                    >
+                      {opt.imageUrl && (
+                        // eslint-disable-next-line @next/next/no-img-element
+                        <img
+                          src={opt.imageUrl}
+                          alt=""
+                          className="w-full max-h-56 object-cover rounded-lg"
+                        />
+                      )}
+                      <div className="w-full flex items-center justify-between gap-3">
+                        {!opt.imageUrl && (
+                          <PawIcon className="w-7 h-7 shrink-0" />
+                        )}
+                        <span className="flex-1">{opt.text}</span>
+                        {state.status === "reveal" && (
+                          <span className="text-lg font-extrabold shrink-0">
+                            {isCorrect && "✓ "}
+                            {state.answerCounts?.[i] ?? 0}
+                          </span>
+                        )}
+                      </div>
+                    </div>
+                  );
+                })}
+              </div>
+            )}
 
             {state.status === "reveal" && (
               <>

@@ -10,13 +10,22 @@ export interface Option {
   imageUrl?: string;
 }
 
-export type QuestionType = "single" | "multiple";
+export type QuestionType = "single" | "multiple" | "input";
+
+export interface Blank {
+  label: string;
+  answer: string;
+}
 
 export interface Question {
   text: string;
-  options: Option[];
   type: QuestionType;
+  durationMs: number;
+  // "single" / "multiple" questions:
+  options: Option[];
   correctIndexes: number[]; // length 1 for "single", >=1 for "multiple"
+  // "input" questions:
+  blanks: Blank[];
 }
 
 export interface Game {
@@ -30,6 +39,7 @@ export interface Game {
 
 export interface Answer {
   choices: number[];
+  texts: string[]; // parallel to Question.blanks, "input" questions only
   elapsedMs: number;
   points: number;
 }
@@ -69,15 +79,34 @@ export function scoreFraction(choices: number[], correctIndexes: number[]): numb
   return picked.size / correctSet.size;
 }
 
+function normalizeText(value: string): string {
+  return value.trim().toLowerCase();
+}
+
+/**
+ * Fraction of credit for typed answers against a question's blanks.
+ * Each blank is checked independently (case/whitespace-insensitive exact
+ * match); credit is proportional to how many blanks were answered correctly.
+ */
+export function scoreTextFraction(texts: string[], blanks: Blank[]): number {
+  if (blanks.length === 0) return 0;
+  let correct = 0;
+  for (let i = 0; i < blanks.length; i++) {
+    if (normalizeText(texts[i] ?? "") === normalizeText(blanks[i].answer)) {
+      correct++;
+    }
+  }
+  return correct / blanks.length;
+}
+
 export function scoreAnswer(
   elapsedMs: number,
-  choices: number[],
-  correctIndexes: number[]
+  durationMs: number,
+  fraction: number
 ): number {
-  const fraction = scoreFraction(choices, correctIndexes);
   if (fraction <= 0) return 0;
-  const clamped = Math.min(Math.max(elapsedMs, 0), QUESTION_MS);
-  const speed = 1000 * (1 - clamped / QUESTION_MS / 2);
+  const clamped = Math.min(Math.max(elapsedMs, 0), durationMs);
+  const speed = 1000 * (1 - clamped / durationMs / 2);
   return Math.round(speed * fraction);
 }
 

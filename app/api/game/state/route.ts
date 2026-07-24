@@ -1,6 +1,5 @@
 import { NextRequest, NextResponse } from "next/server";
 import {
-  QUESTION_MS,
   getAnswers,
   getGame,
   getPlayers,
@@ -42,6 +41,8 @@ export async function GET(req: NextRequest) {
       options: question.options,
       type: question.type,
       correctCount: question.correctIndexes.length,
+      durationMs: question.durationMs,
+      blankLabels: question.blanks.map((b) => b.label),
     };
 
     const answers = await getAnswers(code, game.currentQuestion);
@@ -50,13 +51,14 @@ export async function GET(req: NextRequest) {
     if (game.status === "question" && game.questionStartedAt !== null) {
       state.remainingMs = Math.max(
         0,
-        QUESTION_MS - (Date.now() - game.questionStartedAt)
+        question.durationMs - (Date.now() - game.questionStartedAt)
       );
     }
 
     // correct answer hidden from players until reveal
     if (game.status === "reveal" || isHost) {
       state.correctIndexes = question.correctIndexes;
+      state.blankAnswers = question.blanks.map((b) => b.answer);
     }
 
     if (game.status === "reveal") {

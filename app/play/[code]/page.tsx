@@ -3,7 +3,7 @@
 import { useEffect, useState } from "react";
 import { useParams } from "next/navigation";
 import Link from "next/link";
-import { usePollGame } from "@/lib/usePollGame";
+import { usePollGame, type GameState } from "@/lib/usePollGame";
 import { useSessionValue } from "@/lib/useSessionValue";
 import PawIcon from "@/app/PawIcon";
 
@@ -25,9 +25,12 @@ export default function PlayGame() {
   const [submitting, setSubmitting] = useState(false);
   // in-progress selection for multi-answer questions (cleared each question)
   const [selected, setSelected] = useState<Set<number>>(new Set());
+  // in-progress typed answers for input questions (cleared each question)
+  const [texts, setTexts] = useState<string[]>([]);
 
   useEffect(() => {
     setSelected(new Set());
+    setTexts([]);
   }, [state?.currentQuestion]);
 
   function toggleSelected(i: number) {
@@ -39,7 +42,15 @@ export default function PlayGame() {
     });
   }
 
-  async function submit(choices: number[]) {
+  function setText(i: number, value: string) {
+    setTexts((prev) => {
+      const next = [...prev];
+      next[i] = value;
+      return next;
+    });
+  }
+
+  async function submitAnswer(body: { choices?: number[]; texts?: string[] }) {
     if (state === null || submitting || answeredQ === state.currentQuestion)
       return;
     setSubmitting(true);
@@ -48,7 +59,7 @@ export default function PlayGame() {
       const res = await fetch("/api/game/answer", {
         method: "POST",
         headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({ code, name, choices }),
+        body: JSON.stringify({ code, name, ...body }),
       });
       if (!res.ok) {
         const data = await res.json();
@@ -62,6 +73,14 @@ export default function PlayGame() {
     } finally {
       setSubmitting(false);
     }
+  }
+
+  function submit(choices: number[]) {
+    return submitAnswer({ choices });
+  }
+
+  function submitTexts(values: string[]) {
+    return submitAnswer({ texts: values });
   }
 
   if (name === undefined) return null;
@@ -142,6 +161,29 @@ export default function PlayGame() {
               <p className="text-3xl font-extrabold text-boom-lavender">Answer sent!</p>
               <p className="text-boom-lavender/80">Waiting for everyone else…</p>
             </Center>
+          ) : state.question.type === "input" ? (
+            <div className="flex-1 flex flex-col gap-3">
+              {state.question.blankLabels.map((label, i) => (
+                <input
+                  key={i}
+                  value={texts[i] ?? ""}
+                  onChange={(e) => setText(i, e.target.value)}
+                  placeholder={label}
+                  disabled={submitting}
+                  className="border-2 border-gray-300 rounded-xl p-3 text-lg text-gray-900 placeholder-gray-400 focus:border-boom-electric outline-none disabled:opacity-60"
+                />
+              ))}
+              <button
+                onClick={() => submitTexts(texts)}
+                disabled={
+                  submitting ||
+                  state.question.blankLabels.some((_, i) => !texts[i]?.trim())
+                }
+                className="bg-boom hover:bg-boom-deep disabled:opacity-40 text-white font-extrabold rounded-xl p-3 shadow-lg transition-colors"
+              >
+                Submit
+              </button>
+            </div>
           ) : (
             <>
               <div className="flex-1 grid grid-cols-2 gap-3">
@@ -199,14 +241,7 @@ export default function PlayGame() {
               <>
                 <p className="text-5xl">✅</p>
                 <p className="text-3xl font-extrabold text-boom-lavender">
-                  {state.correctIndexes &&
-                  state.yourAnswer.choices.length ===
-                    state.correctIndexes.length &&
-                  state.correctIndexes.every((c) =>
-                    state.yourAnswer!.choices.includes(c)
-                  )
-                    ? "Correct!"
-                    : "Partial credit!"}
+                  {isFullyCorrect(state) ? "Correct!" : "Partial credit!"}
                 </p>
                 <p className="text-2xl font-bold text-boom">
                   +{state.yourAnswer.points} points
@@ -277,4 +312,23 @@ function Center({ children }: { children: React.ReactNode }) {
       {children}
     </div>
   );
+}
+
+function isFullyCorrect(state: GameState): boolean {
+  const yourAnswer = state.yourAnswer;
+  if (!yourAnswer) return false;
+  if (state.blankAnswers) {
+    return state.blankAnswers.every(
+      (answer, i) =>
+        (yourAnswer.texts[i] ?? "").trim().toLowerCase() ===
+        answer.trim().toLowerCase()
+    );
+  }
+  if (state.correctIndexes) {
+    return (
+      yourAnswer.choices.length === state.correctIndexes.length &&
+      state.correctIndexes.every((c) => yourAnswer.choices.includes(c))
+    );
+  }
+  return false;
 }

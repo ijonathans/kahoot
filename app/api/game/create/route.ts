@@ -1,13 +1,17 @@
 import { NextRequest, NextResponse } from "next/server";
 import {
+  Blank,
   Game,
   Option,
   Question,
+  QUESTION_MS,
   generateCode,
   generateToken,
   getGame,
   saveGame,
 } from "@/lib/game";
+
+const INPUT_QUESTION_MS = 30_000;
 
 function isValidUrl(value: string): boolean {
   try {
@@ -28,6 +32,17 @@ function isValidOption(o: unknown): o is Option {
   return true;
 }
 
+function isValidBlank(b: unknown): b is Blank {
+  if (typeof b !== "object" || b === null) return false;
+  const blank = b as Blank;
+  return (
+    typeof blank.label === "string" &&
+    blank.label.trim() !== "" &&
+    typeof blank.answer === "string" &&
+    blank.answer.trim() !== ""
+  );
+}
+
 export async function POST(req: NextRequest) {
   let body: { questions?: Question[] };
   try {
@@ -45,6 +60,27 @@ export async function POST(req: NextRequest) {
   }
   for (const q of questions) {
     const type = q?.type;
+    if (
+      typeof q?.text !== "string" ||
+      q.text.trim() === "" ||
+      (type !== "single" && type !== "multiple" && type !== "input")
+    ) {
+      return NextResponse.json(
+        { error: "Invalid question format" },
+        { status: 400 }
+      );
+    }
+
+    if (type === "input") {
+      if (!Array.isArray(q.blanks) || q.blanks.length === 0 || q.blanks.length > 4 || !q.blanks.every(isValidBlank)) {
+        return NextResponse.json(
+          { error: "Invalid question format" },
+          { status: 400 }
+        );
+      }
+      continue;
+    }
+
     const correctIndexes = q?.correctIndexes;
     const validCorrectIndexes =
       Array.isArray(correctIndexes) &&
@@ -56,13 +92,10 @@ export async function POST(req: NextRequest) {
       new Set(correctIndexes).size === correctIndexes.length;
 
     if (
-      typeof q?.text !== "string" ||
-      q.text.trim() === "" ||
       !Array.isArray(q.options) ||
       q.options.length < 2 ||
       q.options.length > 4 ||
       !q.options.every(isValidOption) ||
-      (type !== "single" && type !== "multiple") ||
       !validCorrectIndexes ||
       (type === "single" && correctIndexes!.length !== 1)
     ) {
@@ -82,15 +115,31 @@ export async function POST(req: NextRequest) {
     code,
     hostToken: generateToken(),
     status: "lobby",
-    questions: questions.map((q) => ({
-      text: q.text.trim(),
-      options: q.options.map((o) => ({
-        text: o.text?.trim() || undefined,
-        imageUrl: o.imageUrl?.trim() || undefined,
-      })),
-      type: q.type,
-      correctIndexes: [...q.correctIndexes].sort((a, b) => a - b),
-    })),
+    questions: questions.map((q) =>
+      q.type === "input"
+        ? {
+            text: q.text.trim(),
+            type: q.type,
+            durationMs: INPUT_QUESTION_MS,
+            options: [],
+            correctIndexes: [],
+            blanks: q.blanks.map((b) => ({
+              label: b.label.trim(),
+              answer: b.answer.trim(),
+            })),
+          }
+        : {
+            text: q.text.trim(),
+            type: q.type,
+            durationMs: QUESTION_MS,
+            options: q.options.map((o) => ({
+              text: o.text?.trim() || undefined,
+              imageUrl: o.imageUrl?.trim() || undefined,
+            })),
+            correctIndexes: [...q.correctIndexes].sort((a, b) => a - b),
+            blanks: [],
+          }
+    ),
     currentQuestion: 0,
     questionStartedAt: null,
   };

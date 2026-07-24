@@ -15,11 +15,19 @@ export interface GameState {
     options: Option[];
     type: QuestionType;
     correctCount: number;
+    durationMs: number;
+    blankLabels: string[];
   };
   answeredCount?: number;
   remainingMs?: number;
   correctIndexes?: number[];
-  yourAnswer?: { choices: number[]; elapsedMs: number; points: number };
+  blankAnswers?: string[];
+  yourAnswer?: {
+    choices: number[];
+    texts: string[];
+    elapsedMs: number;
+    points: number;
+  };
   answerCounts?: number[];
   leaderboard?: LeaderboardEntry[];
   /** client timestamp when this snapshot was received (for countdown interpolation) */
