@@ -10,10 +10,13 @@ export interface Option {
   imageUrl?: string;
 }
 
+export type QuestionType = "single" | "multiple";
+
 export interface Question {
   text: string;
   options: Option[];
-  correctIndex: number;
+  type: QuestionType;
+  correctIndexes: number[]; // length 1 for "single", >=1 for "multiple"
 }
 
 export interface Game {
@@ -26,7 +29,7 @@ export interface Game {
 }
 
 export interface Answer {
-  choice: number;
+  choices: number[];
   elapsedMs: number;
   points: number;
 }
@@ -51,10 +54,31 @@ export function generateToken(): string {
   return crypto.randomUUID();
 }
 
-export function scoreAnswer(elapsedMs: number, correct: boolean): number {
-  if (!correct) return 0;
+/**
+ * Fraction of credit earned for a picked set against the correct set.
+ * Any wrong pick voids the whole answer; otherwise credit is proportional
+ * to how many of the correct options were picked.
+ */
+export function scoreFraction(choices: number[], correctIndexes: number[]): number {
+  const correctSet = new Set(correctIndexes);
+  const picked = new Set(choices);
+  if (picked.size === 0) return 0;
+  for (const c of picked) {
+    if (!correctSet.has(c)) return 0;
+  }
+  return picked.size / correctSet.size;
+}
+
+export function scoreAnswer(
+  elapsedMs: number,
+  choices: number[],
+  correctIndexes: number[]
+): number {
+  const fraction = scoreFraction(choices, correctIndexes);
+  if (fraction <= 0) return 0;
   const clamped = Math.min(Math.max(elapsedMs, 0), QUESTION_MS);
-  return Math.round(1000 * (1 - clamped / QUESTION_MS / 2));
+  const speed = 1000 * (1 - clamped / QUESTION_MS / 2);
+  return Math.round(speed * fraction);
 }
 
 export async function getGame(code: string): Promise<Game | null> {

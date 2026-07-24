@@ -4,6 +4,8 @@ import { useRef, useState } from "react";
 import { useRouter } from "next/navigation";
 import Link from "next/link";
 
+type DraftQuestionType = "single" | "multiple";
+
 interface DraftOption {
   text: string;
   imageUrl: string;
@@ -12,7 +14,8 @@ interface DraftOption {
 interface DraftQuestion {
   text: string;
   options: DraftOption[];
-  correctIndex: number;
+  type: DraftQuestionType;
+  correctIndexes: number[];
 }
 
 const emptyOption = (): DraftOption => ({ text: "", imageUrl: "" });
@@ -20,7 +23,8 @@ const emptyOption = (): DraftOption => ({ text: "", imageUrl: "" });
 const emptyQuestion = (): DraftQuestion => ({
   text: "",
   options: [emptyOption(), emptyOption(), emptyOption(), emptyOption()],
-  correctIndex: 0,
+  type: "single",
+  correctIndexes: [0],
 });
 
 const OPTION_COLORS = [
@@ -48,9 +52,14 @@ function isDraftQuestion(q: unknown): q is DraftQuestion {
     question.options.length >= 2 &&
     question.options.length <= 4 &&
     question.options.every(isDraftOption) &&
-    Number.isInteger(question.correctIndex) &&
-    question.correctIndex >= 0 &&
-    question.correctIndex < question.options.length
+    (question.type === "single" || question.type === "multiple") &&
+    Array.isArray(question.correctIndexes) &&
+    question.correctIndexes.length > 0 &&
+    question.correctIndexes.every(
+      (idx) =>
+        Number.isInteger(idx) && idx >= 0 && idx < question.options.length
+    ) &&
+    (question.type !== "single" || question.correctIndexes.length === 1)
   );
 }
 
@@ -114,6 +123,40 @@ export default function CreateGame() {
     );
   }
 
+  function setQuestionType(i: number, type: DraftQuestionType) {
+    setQuestions((qs) =>
+      qs.map((q, idx) =>
+        idx === i
+          ? {
+              ...q,
+              type,
+              // single can only keep the first previously-marked answer
+              correctIndexes:
+                type === "single"
+                  ? q.correctIndexes.slice(0, 1)
+                  : q.correctIndexes,
+            }
+          : q
+      )
+    );
+  }
+
+  function toggleCorrect(i: number, oi: number) {
+    setQuestions((qs) =>
+      qs.map((q, idx) => {
+        if (idx !== i) return q;
+        if (q.type === "single") return { ...q, correctIndexes: [oi] };
+        const has = q.correctIndexes.includes(oi);
+        return {
+          ...q,
+          correctIndexes: has
+            ? q.correctIndexes.filter((x) => x !== oi)
+            : [...q.correctIndexes, oi].sort((a, b) => a - b),
+        };
+      })
+    );
+  }
+
   async function create() {
     setError(null);
 
@@ -135,9 +178,15 @@ export default function CreateGame() {
         setError(`Question ${i + 1}: need at least 2 answers`);
         return;
       }
-      const correctPos = filled.findIndex((o) => o.idx === q.correctIndex);
-      if (correctPos === -1) {
+      const correctPositions = q.correctIndexes
+        .map((ci) => filled.findIndex((o) => o.idx === ci))
+        .filter((pos) => pos !== -1);
+      if (correctPositions.length === 0) {
         setError(`Question ${i + 1}: correct answer is empty`);
+        return;
+      }
+      if (q.type === "single" && correctPositions.length !== 1) {
+        setError(`Question ${i + 1}: pick exactly one correct answer`);
         return;
       }
       cleaned.push({
@@ -146,7 +195,8 @@ export default function CreateGame() {
           text: o.text || undefined,
           imageUrl: o.imageUrl || undefined,
         })),
-        correctIndex: correctPos,
+        type: q.type,
+        correctIndexes: correctPositions,
       });
     }
 
@@ -231,6 +281,30 @@ export default function CreateGame() {
               placeholder="Type your question…"
               className="text-lg border-2 border-gray-300 rounded-lg p-3 text-gray-900 placeholder-gray-400 focus:border-boom-electric outline-none"
             />
+            <div className="flex items-center gap-2 text-sm font-bold">
+              <button
+                type="button"
+                onClick={() => setQuestionType(i, "single")}
+                className={`rounded-lg px-3 py-1.5 border-2 transition-colors ${
+                  q.type === "single"
+                    ? "bg-boom text-white border-boom"
+                    : "border-gray-300 text-gray-500"
+                }`}
+              >
+                Single answer
+              </button>
+              <button
+                type="button"
+                onClick={() => setQuestionType(i, "multiple")}
+                className={`rounded-lg px-3 py-1.5 border-2 transition-colors ${
+                  q.type === "multiple"
+                    ? "bg-boom text-white border-boom"
+                    : "border-gray-300 text-gray-500"
+                }`}
+              >
+                Multiple answers
+              </button>
+            </div>
             <div className="grid grid-cols-1 sm:grid-cols-2 gap-2">
               {q.options.map((opt, oi) => (
                 <div
@@ -239,10 +313,10 @@ export default function CreateGame() {
                 >
                   <div className="flex items-center gap-2">
                     <input
-                      type="radio"
+                      type={q.type === "single" ? "radio" : "checkbox"}
                       name={`correct-${i}`}
-                      checked={q.correctIndex === oi}
-                      onChange={() => update(i, { correctIndex: oi })}
+                      checked={q.correctIndexes.includes(oi)}
+                      onChange={() => toggleCorrect(i, oi)}
                       className="w-5 h-5 accent-boom shrink-0"
                       title="Mark as correct answer"
                     />
@@ -281,8 +355,10 @@ export default function CreateGame() {
               ))}
             </div>
             <p className="text-xs text-gray-400">
-              Select the radio button next to the correct answer. Each answer
-              needs text, an image URL, or both.
+              {q.type === "single"
+                ? "Select the radio button next to the correct answer."
+                : "Check every correct answer — players get full credit only for selecting all of them."}{" "}
+              Each answer needs text, an image URL, or both.
             </p>
           </div>
         ))}

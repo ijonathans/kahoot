@@ -9,7 +9,7 @@ import {
 } from "@/lib/game";
 
 export async function POST(req: NextRequest) {
-  let body: { code?: string; name?: string; choice?: number };
+  let body: { code?: string; name?: string; choices?: number[] };
   try {
     body = await req.json();
   } catch {
@@ -18,10 +18,17 @@ export async function POST(req: NextRequest) {
 
   const code = body.code?.trim().toUpperCase();
   const name = body.name?.trim();
-  const choice = body.choice;
-  if (!code || !name || !Number.isInteger(choice)) {
+  const choices = body.choices;
+  if (
+    !code ||
+    !name ||
+    !Array.isArray(choices) ||
+    choices.length === 0 ||
+    !choices.every((c) => Number.isInteger(c)) ||
+    new Set(choices).size !== choices.length
+  ) {
     return NextResponse.json(
-      { error: "Code, name and choice required" },
+      { error: "Code, name and choices required" },
       { status: 400 }
     );
   }
@@ -41,7 +48,10 @@ export async function POST(req: NextRequest) {
   }
 
   const question = game.questions[game.currentQuestion];
-  if (choice! < 0 || choice! >= question.options.length) {
+  if (choices.some((c) => c < 0 || c >= question.options.length)) {
+    return NextResponse.json({ error: "Invalid choice" }, { status: 400 });
+  }
+  if (question.type === "single" && choices.length !== 1) {
     return NextResponse.json({ error: "Invalid choice" }, { status: 400 });
   }
 
@@ -50,10 +60,9 @@ export async function POST(req: NextRequest) {
     return NextResponse.json({ error: "Too late" }, { status: 409 });
   }
 
-  const correct = choice === question.correctIndex;
-  const points = scoreAnswer(elapsedMs, correct);
+  const points = scoreAnswer(elapsedMs, choices, question.correctIndexes);
   const recorded = await recordAnswer(code, game.currentQuestion, name, {
-    choice: choice!,
+    choices,
     elapsedMs,
     points,
   });

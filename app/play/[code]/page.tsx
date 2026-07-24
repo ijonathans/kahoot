@@ -1,6 +1,6 @@
 "use client";
 
-import { useState } from "react";
+import { useEffect, useState } from "react";
 import { useParams } from "next/navigation";
 import Link from "next/link";
 import { usePollGame } from "@/lib/usePollGame";
@@ -23,8 +23,23 @@ export default function PlayGame() {
   // answered locally for the current question (server also blocks doubles)
   const [answeredQ, setAnsweredQ] = useState<number | null>(null);
   const [submitting, setSubmitting] = useState(false);
+  // in-progress selection for multi-answer questions (cleared each question)
+  const [selected, setSelected] = useState<Set<number>>(new Set());
 
-  async function answer(choice: number) {
+  useEffect(() => {
+    setSelected(new Set());
+  }, [state?.currentQuestion]);
+
+  function toggleSelected(i: number) {
+    setSelected((prev) => {
+      const next = new Set(prev);
+      if (next.has(i)) next.delete(i);
+      else next.add(i);
+      return next;
+    });
+  }
+
+  async function submit(choices: number[]) {
     if (state === null || submitting || answeredQ === state.currentQuestion)
       return;
     setSubmitting(true);
@@ -33,7 +48,7 @@ export default function PlayGame() {
       const res = await fetch("/api/game/answer", {
         method: "POST",
         headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({ code, name, choice }),
+        body: JSON.stringify({ code, name, choices }),
       });
       if (!res.ok) {
         const data = await res.json();
@@ -117,38 +132,62 @@ export default function PlayGame() {
           <h2 className="bg-white border border-boom-lavender rounded-2xl shadow-xl p-4 text-xl font-bold text-gray-900 text-center">
             {state.question.text}
           </h2>
+          {state.question.type === "multiple" && !hasAnswered && (
+            <p className="text-boom-lavender/80 text-center text-sm font-bold">
+              Select all that apply ({state.question.correctCount})
+            </p>
+          )}
           {hasAnswered ? (
             <Center>
               <p className="text-3xl font-extrabold text-boom-lavender">Answer sent!</p>
               <p className="text-boom-lavender/80">Waiting for everyone else…</p>
             </Center>
           ) : (
-            <div className="flex-1 grid grid-cols-2 gap-3">
-              {state.question.options.map((opt, i) => (
+            <>
+              <div className="flex-1 grid grid-cols-2 gap-3">
+                {state.question.options.map((opt, i) => {
+                  const isMulti = state.question!.type === "multiple";
+                  const isSelected = isMulti && selected.has(i);
+                  return (
+                    <button
+                      key={i}
+                      onClick={() =>
+                        isMulti ? toggleSelected(i) : submit([i])
+                      }
+                      disabled={submitting}
+                      className={`${ANSWER_STYLES[i].bg} disabled:opacity-60 rounded-2xl p-3 flex flex-col items-center justify-center gap-2 shadow-lg transition-transform active:scale-95 overflow-hidden ${
+                        isSelected ? "ring-4 ring-white scale-95" : ""
+                      }`}
+                    >
+                      {opt.imageUrl ? (
+                        // eslint-disable-next-line @next/next/no-img-element
+                        <img
+                          src={opt.imageUrl}
+                          alt=""
+                          className="w-full flex-1 min-h-0 object-cover rounded-lg"
+                        />
+                      ) : (
+                        <PawIcon className="w-8 h-8" />
+                      )}
+                      {opt.text && (
+                        <span className="text-lg font-bold break-words shrink-0">
+                          {opt.text}
+                        </span>
+                      )}
+                    </button>
+                  );
+                })}
+              </div>
+              {state.question.type === "multiple" && (
                 <button
-                  key={i}
-                  onClick={() => answer(i)}
-                  disabled={submitting}
-                  className={`${ANSWER_STYLES[i].bg} disabled:opacity-60 rounded-2xl p-3 flex flex-col items-center justify-center gap-2 shadow-lg transition-transform active:scale-95 overflow-hidden`}
+                  onClick={() => submit([...selected])}
+                  disabled={submitting || selected.size === 0}
+                  className="bg-boom-lavender disabled:opacity-40 text-boom-deep font-extrabold rounded-xl p-3 shadow-lg transition-colors"
                 >
-                  {opt.imageUrl ? (
-                    // eslint-disable-next-line @next/next/no-img-element
-                    <img
-                      src={opt.imageUrl}
-                      alt=""
-                      className="w-full flex-1 min-h-0 object-cover rounded-lg"
-                    />
-                  ) : (
-                    <PawIcon className="w-8 h-8" />
-                  )}
-                  {opt.text && (
-                    <span className="text-lg font-bold break-words shrink-0">
-                      {opt.text}
-                    </span>
-                  )}
+                  Submit
                 </button>
-              ))}
-            </div>
+              )}
+            </>
           )}
         </div>
       )}
@@ -159,7 +198,16 @@ export default function PlayGame() {
             state.yourAnswer.points > 0 ? (
               <>
                 <p className="text-5xl">✅</p>
-                <p className="text-3xl font-extrabold text-boom-lavender">Correct!</p>
+                <p className="text-3xl font-extrabold text-boom-lavender">
+                  {state.correctIndexes &&
+                  state.yourAnswer.choices.length ===
+                    state.correctIndexes.length &&
+                  state.correctIndexes.every((c) =>
+                    state.yourAnswer!.choices.includes(c)
+                  )
+                    ? "Correct!"
+                    : "Partial credit!"}
+                </p>
                 <p className="text-2xl font-bold text-boom">
                   +{state.yourAnswer.points} points
                 </p>

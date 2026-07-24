@@ -44,6 +44,17 @@ export async function POST(req: NextRequest) {
     );
   }
   for (const q of questions) {
+    const type = q?.type;
+    const correctIndexes = q?.correctIndexes;
+    const validCorrectIndexes =
+      Array.isArray(correctIndexes) &&
+      correctIndexes.length > 0 &&
+      correctIndexes.every(
+        (idx) =>
+          Number.isInteger(idx) && idx >= 0 && idx < (q?.options?.length ?? 0)
+      ) &&
+      new Set(correctIndexes).size === correctIndexes.length;
+
     if (
       typeof q?.text !== "string" ||
       q.text.trim() === "" ||
@@ -51,9 +62,9 @@ export async function POST(req: NextRequest) {
       q.options.length < 2 ||
       q.options.length > 4 ||
       !q.options.every(isValidOption) ||
-      !Number.isInteger(q.correctIndex) ||
-      q.correctIndex < 0 ||
-      q.correctIndex >= q.options.length
+      (type !== "single" && type !== "multiple") ||
+      !validCorrectIndexes ||
+      (type === "single" && correctIndexes!.length !== 1)
     ) {
       return NextResponse.json(
         { error: "Invalid question format" },
@@ -77,7 +88,8 @@ export async function POST(req: NextRequest) {
         text: o.text?.trim() || undefined,
         imageUrl: o.imageUrl?.trim() || undefined,
       })),
-      correctIndex: q.correctIndex,
+      type: q.type,
+      correctIndexes: [...q.correctIndexes].sort((a, b) => a - b),
     })),
     currentQuestion: 0,
     questionStartedAt: null,

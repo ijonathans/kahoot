@@ -37,7 +37,12 @@ export async function GET(req: NextRequest) {
 
   if (game.status === "question" || game.status === "reveal") {
     const question = game.questions[game.currentQuestion];
-    state.question = { text: question.text, options: question.options };
+    state.question = {
+      text: question.text,
+      options: question.options,
+      type: question.type,
+      correctCount: question.correctIndexes.length,
+    };
 
     const answers = await getAnswers(code, game.currentQuestion);
     state.answeredCount = Object.keys(answers).length;
@@ -51,7 +56,7 @@ export async function GET(req: NextRequest) {
 
     // correct answer hidden from players until reveal
     if (game.status === "reveal" || isHost) {
-      state.correctIndex = question.correctIndex;
+      state.correctIndexes = question.correctIndexes;
     }
 
     if (game.status === "reveal") {
@@ -61,7 +66,9 @@ export async function GET(req: NextRequest) {
       if (isHost) {
         const counts = question.options.map(() => 0);
         for (const a of Object.values(answers)) {
-          if (a.choice >= 0 && a.choice < counts.length) counts[a.choice]++;
+          for (const c of a.choices) {
+            if (c >= 0 && c < counts.length) counts[c]++;
+          }
         }
         state.answerCounts = counts;
       }

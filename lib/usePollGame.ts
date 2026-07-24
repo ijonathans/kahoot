@@ -1,7 +1,7 @@
 "use client";
 
 import { useEffect, useRef, useState } from "react";
-import type { GameStatus, LeaderboardEntry, Option } from "./game";
+import type { GameStatus, LeaderboardEntry, Option, QuestionType } from "./game";
 
 export interface GameState {
   code: string;
@@ -10,11 +10,16 @@ export interface GameState {
   players: string[];
   totalQuestions: number;
   currentQuestion: number;
-  question?: { text: string; options: Option[] };
+  question?: {
+    text: string;
+    options: Option[];
+    type: QuestionType;
+    correctCount: number;
+  };
   answeredCount?: number;
   remainingMs?: number;
-  correctIndex?: number;
-  yourAnswer?: { choice: number; elapsedMs: number; points: number };
+  correctIndexes?: number[];
+  yourAnswer?: { choices: number[]; elapsedMs: number; points: number };
   answerCounts?: number[];
   leaderboard?: LeaderboardEntry[];
   /** client timestamp when this snapshot was received (for countdown interpolation) */

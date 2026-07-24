@@ -189,7 +189,7 @@ export default function HostGame() {
 
             <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
               {state.question.options.map((opt, i) => {
-                const isCorrect = state.correctIndex === i;
+                const isCorrect = state.correctIndexes?.includes(i) ?? false;
                 const dimmed = state.status === "reveal" && !isCorrect;
                 return (
                   <div
