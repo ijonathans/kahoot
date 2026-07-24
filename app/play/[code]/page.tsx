@@ -134,7 +134,7 @@ export default function PlayGame() {
           </h2>
           {state.question.type === "multiple" && !hasAnswered && (
             <p className="text-boom-lavender/80 text-center text-sm font-bold">
-              Select all that apply ({state.question.correctCount})
+              Select all that apply
             </p>
           )}
           {hasAnswered ? (
