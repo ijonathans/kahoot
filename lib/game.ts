@@ -12,9 +12,12 @@ export interface Option {
 
 export type QuestionType = "single" | "multiple" | "input";
 
+export type BlankType = "text" | "number";
+
 export interface Blank {
   label: string;
   answer: string;
+  type?: BlankType; // defaults to "text" when absent
 }
 
 export interface Question {
@@ -84,19 +87,38 @@ function normalizeText(value: string): string {
 }
 
 /**
+ * Closeness-based credit for a numeric blank: 1 for an exact match, decaying
+ * linearly to 0 at a 50%-of-target error (guessing 0 or >=2x the answer
+ * scores 0). Lets "closest guess wins" price-style questions award partial
+ * credit instead of all-or-nothing.
+ */
+function scoreNumericBlank(guess: string, answer: string): number {
+  const target = Number(answer);
+  const value = Number(guess);
+  if (!Number.isFinite(target) || !Number.isFinite(value)) return 0;
+  if (target === 0) return value === 0 ? 1 : 0;
+  const error = Math.abs(value - target) / Math.abs(target);
+  return Math.max(0, 1 - error / 0.5);
+}
+
+/**
  * Fraction of credit for typed answers against a question's blanks.
- * Each blank is checked independently (case/whitespace-insensitive exact
- * match); credit is proportional to how many blanks were answered correctly.
+ * Text blanks are checked exactly (case/whitespace-insensitive); number
+ * blanks award partial credit for how close the guess is to the answer.
+ * Credit is averaged across all blanks.
  */
 export function scoreTextFraction(texts: string[], blanks: Blank[]): number {
   if (blanks.length === 0) return 0;
-  let correct = 0;
+  let total = 0;
   for (let i = 0; i < blanks.length; i++) {
-    if (normalizeText(texts[i] ?? "") === normalizeText(blanks[i].answer)) {
-      correct++;
+    const guess = texts[i] ?? "";
+    if (blanks[i].type === "number") {
+      total += scoreNumericBlank(guess, blanks[i].answer);
+    } else if (normalizeText(guess) === normalizeText(blanks[i].answer)) {
+      total += 1;
     }
   }
-  return correct / blanks.length;
+  return total / blanks.length;
 }
 
 export function scoreAnswer(

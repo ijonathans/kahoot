@@ -5,6 +5,7 @@ import { useRouter } from "next/navigation";
 import Link from "next/link";
 
 type DraftQuestionType = "single" | "multiple" | "input";
+type DraftBlankType = "text" | "number";
 
 interface DraftOption {
   text: string;
@@ -14,6 +15,7 @@ interface DraftOption {
 interface DraftBlank {
   label: string;
   answer: string;
+  type: DraftBlankType;
 }
 
 interface DraftQuestion {
@@ -22,10 +24,16 @@ interface DraftQuestion {
   type: DraftQuestionType;
   correctIndexes: number[];
   blanks: DraftBlank[];
+  durationMs: number;
 }
 
+const MIN_DURATION_MS = 5_000;
+const MAX_DURATION_MS = 120_000;
+const DEFAULT_CHOICE_DURATION_MS = 10_000;
+const DEFAULT_INPUT_DURATION_MS = 30_000;
+
 const emptyOption = (): DraftOption => ({ text: "", imageUrl: "" });
-const emptyBlank = (): DraftBlank => ({ label: "", answer: "" });
+const emptyBlank = (): DraftBlank => ({ label: "", answer: "", type: "text" });
 
 const emptyQuestion = (): DraftQuestion => ({
   text: "",
@@ -33,6 +41,7 @@ const emptyQuestion = (): DraftQuestion => ({
   type: "single",
   correctIndexes: [0],
   blanks: [emptyBlank()],
+  durationMs: DEFAULT_CHOICE_DURATION_MS,
 });
 
 const OPTION_COLORS = [
@@ -52,12 +61,28 @@ function isDraftOption(o: unknown): o is DraftOption {
 }
 
 function isDraftBlank(b: unknown): b is DraftBlank {
+  if (typeof b !== "object" || b === null) return false;
+  const blank = b as DraftBlank;
   return (
-    typeof b === "object" &&
-    b !== null &&
-    typeof (b as DraftBlank).label === "string" &&
-    typeof (b as DraftBlank).answer === "string"
+    typeof blank.label === "string" &&
+    typeof blank.answer === "string" &&
+    (blank.type === undefined || blank.type === "text" || blank.type === "number")
   );
+}
+
+function normalizeImportedQuestion(q: DraftQuestion): DraftQuestion {
+  return {
+    ...q,
+    durationMs:
+      typeof q.durationMs === "number" &&
+      q.durationMs >= MIN_DURATION_MS &&
+      q.durationMs <= MAX_DURATION_MS
+        ? q.durationMs
+        : q.type === "input"
+        ? DEFAULT_INPUT_DURATION_MS
+        : DEFAULT_CHOICE_DURATION_MS,
+    blanks: (q.blanks ?? []).map((b) => ({ ...b, type: b.type ?? "text" })),
+  };
 }
 
 function isDraftQuestion(q: unknown): q is DraftQuestion {
@@ -123,7 +148,7 @@ export default function CreateGame() {
         setError("Invalid quiz JSON file");
         return;
       }
-      setQuestions(parsed);
+      setQuestions(parsed.map(normalizeImportedQuestion));
     } catch {
       setError("Could not read that file as JSON");
     }
@@ -162,10 +187,23 @@ export default function CreateGame() {
                 type === "single"
                   ? q.correctIndexes.slice(0, 1)
                   : q.correctIndexes,
+              // switch to the type's typical default time, unless already customized
+              durationMs:
+                q.type === type
+                  ? q.durationMs
+                  : type === "input"
+                  ? DEFAULT_INPUT_DURATION_MS
+                  : DEFAULT_CHOICE_DURATION_MS,
             }
           : q
       )
     );
+  }
+
+  function setDuration(i: number, ms: number) {
+    update(i, {
+      durationMs: Math.min(MAX_DURATION_MS, Math.max(MIN_DURATION_MS, ms)),
+    });
   }
 
   function updateBlank(i: number, bi: number, patch: Partial<DraftBlank>) {
@@ -230,7 +268,11 @@ export default function CreateGame() {
 
       if (q.type === "input") {
         const blanks = q.blanks
-          .map((b) => ({ label: b.label.trim(), answer: b.answer.trim() }))
+          .map((b) => ({
+            label: b.label.trim(),
+            answer: b.answer.trim(),
+            type: b.type,
+          }))
           .filter((b) => b.label !== "" || b.answer !== "");
         if (blanks.length === 0) {
           setError(`Question ${i + 1}: need at least 1 input`);
@@ -240,7 +282,18 @@ export default function CreateGame() {
           setError(`Question ${i + 1}: every input needs a name and answer`);
           return;
         }
-        cleaned.push({ text: q.text.trim(), type: q.type, blanks });
+        if (
+          blanks.some((b) => b.type === "number" && !Number.isFinite(Number(b.answer)))
+        ) {
+          setError(`Question ${i + 1}: number inputs need a numeric answer`);
+          return;
+        }
+        cleaned.push({
+          text: q.text.trim(),
+          type: q.type,
+          blanks,
+          durationMs: q.durationMs,
+        });
         continue;
       }
 
@@ -274,6 +327,7 @@ export default function CreateGame() {
         })),
         type: q.type,
         correctIndexes: correctPositions,
+        durationMs: q.durationMs,
       });
     }
 
@@ -390,39 +444,88 @@ export default function CreateGame() {
                     : "border-gray-300 text-gray-500"
                 }`}
               >
-                Input (30s)
+                Input
               </button>
+            </div>
+
+            <div className="flex items-center gap-3">
+              <label className="text-sm font-bold text-gray-500 shrink-0">
+                Time limit
+              </label>
+              <input
+                type="range"
+                min={MIN_DURATION_MS / 1000}
+                max={MAX_DURATION_MS / 1000}
+                step={5}
+                value={Math.round(q.durationMs / 1000)}
+                onChange={(e) => setDuration(i, Number(e.target.value) * 1000)}
+                className="flex-1 accent-boom"
+              />
+              <span className="text-sm font-bold text-gray-700 w-12 text-right">
+                {Math.round(q.durationMs / 1000)}s
+              </span>
             </div>
 
             {q.type === "input" ? (
               <>
                 <div className="flex flex-col gap-2">
                   {q.blanks.map((blank, bi) => (
-                    <div key={bi} className="flex items-center gap-2">
-                      <input
-                        value={blank.label}
-                        onChange={(e) =>
-                          updateBlank(i, bi, { label: e.target.value })
-                        }
-                        placeholder="Input name (e.g. Make)"
-                        className="flex-1 min-w-0 border-2 border-gray-300 rounded-lg p-2 text-gray-900 placeholder-gray-400 focus:border-boom-electric outline-none"
-                      />
-                      <input
-                        value={blank.answer}
-                        onChange={(e) =>
-                          updateBlank(i, bi, { answer: e.target.value })
-                        }
-                        placeholder="Correct answer (e.g. Honda)"
-                        className="flex-1 min-w-0 border-2 border-gray-300 rounded-lg p-2 text-gray-900 placeholder-gray-400 focus:border-boom-electric outline-none"
-                      />
-                      {q.blanks.length > 1 && (
+                    <div key={bi} className="flex flex-col gap-1.5 border-2 border-gray-200 rounded-lg p-2">
+                      <div className="flex items-center gap-2">
+                        <input
+                          value={blank.label}
+                          onChange={(e) =>
+                            updateBlank(i, bi, { label: e.target.value })
+                          }
+                          placeholder="Input name (e.g. Make)"
+                          className="flex-1 min-w-0 border-2 border-gray-300 rounded-lg p-2 text-gray-900 placeholder-gray-400 focus:border-boom-electric outline-none"
+                        />
+                        <input
+                          value={blank.answer}
+                          onChange={(e) =>
+                            updateBlank(i, bi, { answer: e.target.value })
+                          }
+                          placeholder={
+                            blank.type === "number"
+                              ? "Correct number (e.g. 4.00)"
+                              : "Correct answer (e.g. Honda)"
+                          }
+                          inputMode={blank.type === "number" ? "decimal" : "text"}
+                          className="flex-1 min-w-0 border-2 border-gray-300 rounded-lg p-2 text-gray-900 placeholder-gray-400 focus:border-boom-electric outline-none"
+                        />
+                        {q.blanks.length > 1 && (
+                          <button
+                            onClick={() => removeBlank(i, bi)}
+                            className="text-red-500 hover:text-red-700 text-sm font-medium shrink-0"
+                          >
+                            Remove
+                          </button>
+                        )}
+                      </div>
+                      <div className="flex items-center gap-2 text-xs font-bold pl-1">
                         <button
-                          onClick={() => removeBlank(i, bi)}
-                          className="text-red-500 hover:text-red-700 text-sm font-medium shrink-0"
+                          type="button"
+                          onClick={() => updateBlank(i, bi, { type: "text" })}
+                          className={`rounded-md px-2 py-1 border-2 transition-colors ${
+                            blank.type !== "number"
+                              ? "bg-boom-electric text-white border-boom-electric"
+                              : "border-gray-300 text-gray-500"
+                          }`}
                         >
-                          Remove
+                          Exact text
                         </button>
-                      )}
+                        <button
+                          type="button"
+                          onClick={() => updateBlank(i, bi, { type: "number" })}
+                          className={`rounded-md px-2 py-1 border-2 transition-colors ${
+                            blank.type === "number"
+                              ? "bg-boom-electric text-white border-boom-electric"
+                              : "border-gray-300 text-gray-500"
+                          }`}
+                        >
+                          Closest number wins
+                        </button>
+                      </div>
                     </div>
                   ))}
                 </div>
@@ -435,9 +538,11 @@ export default function CreateGame() {
                   </button>
                 )}
                 <p className="text-xs text-gray-400">
-                  Players get 30 seconds to type an answer for each input.
-                  Credit is proportional to how many inputs they get right
-                  (case and spacing don&apos;t matter).
+                  Players get {Math.round(q.durationMs / 1000)} seconds to type an answer for each input.
+                  &quot;Exact text&quot; needs a case/spacing-insensitive exact match.
+                  &quot;Closest number wins&quot; awards more credit the closer the
+                  guess is to the answer (e.g. for &quot;How much is the bag? $4.00&quot;,
+                  guessing 3.95 scores higher than guessing 3.85).
                 </p>
               </>
             ) : (

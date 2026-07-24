@@ -12,6 +12,17 @@ import {
 } from "@/lib/game";
 
 const INPUT_QUESTION_MS = 30_000;
+const MIN_DURATION_MS = 5_000;
+const MAX_DURATION_MS = 120_000;
+
+function isValidDuration(value: unknown): value is number {
+  return (
+    typeof value === "number" &&
+    Number.isFinite(value) &&
+    value >= MIN_DURATION_MS &&
+    value <= MAX_DURATION_MS
+  );
+}
 
 function isValidUrl(value: string): boolean {
   try {
@@ -35,12 +46,21 @@ function isValidOption(o: unknown): o is Option {
 function isValidBlank(b: unknown): b is Blank {
   if (typeof b !== "object" || b === null) return false;
   const blank = b as Blank;
-  return (
-    typeof blank.label === "string" &&
-    blank.label.trim() !== "" &&
-    typeof blank.answer === "string" &&
-    blank.answer.trim() !== ""
-  );
+  if (
+    typeof blank.label !== "string" ||
+    blank.label.trim() === "" ||
+    typeof blank.answer !== "string" ||
+    blank.answer.trim() === ""
+  ) {
+    return false;
+  }
+  if (blank.type !== undefined && blank.type !== "text" && blank.type !== "number") {
+    return false;
+  }
+  if (blank.type === "number" && !Number.isFinite(Number(blank.answer))) {
+    return false;
+  }
+  return true;
 }
 
 export async function POST(req: NextRequest) {
@@ -63,7 +83,8 @@ export async function POST(req: NextRequest) {
     if (
       typeof q?.text !== "string" ||
       q.text.trim() === "" ||
-      (type !== "single" && type !== "multiple" && type !== "input")
+      (type !== "single" && type !== "multiple" && type !== "input") ||
+      (q.durationMs !== undefined && !isValidDuration(q.durationMs))
     ) {
       return NextResponse.json(
         { error: "Invalid question format" },
@@ -120,18 +141,19 @@ export async function POST(req: NextRequest) {
         ? {
             text: q.text.trim(),
             type: q.type,
-            durationMs: INPUT_QUESTION_MS,
+            durationMs: q.durationMs ?? INPUT_QUESTION_MS,
             options: [],
             correctIndexes: [],
             blanks: q.blanks.map((b) => ({
               label: b.label.trim(),
               answer: b.answer.trim(),
+              type: b.type === "number" ? "number" : "text",
             })),
           }
         : {
             text: q.text.trim(),
             type: q.type,
-            durationMs: QUESTION_MS,
+            durationMs: q.durationMs ?? QUESTION_MS,
             options: q.options.map((o) => ({
               text: o.text?.trim() || undefined,
               imageUrl: o.imageUrl?.trim() || undefined,
