@@ -180,7 +180,7 @@ export default function PlayGame() {
                   onChange={(e) => setText(i, e.target.value)}
                   placeholder={label}
                   disabled={submitting}
-                  className="border-2 border-gray-300 rounded-xl p-3 text-lg text-gray-900 placeholder-gray-400 focus:border-boom-electric outline-none disabled:opacity-60"
+                  className="bg-white border-2 border-gray-300 rounded-xl p-3 text-lg text-gray-900 placeholder-gray-400 focus:border-boom-electric outline-none disabled:opacity-60"
                 />
               ))}
               <button
