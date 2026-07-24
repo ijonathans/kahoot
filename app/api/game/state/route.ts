@@ -38,6 +38,7 @@ export async function GET(req: NextRequest) {
     const question = game.questions[game.currentQuestion];
     state.question = {
       text: question.text,
+      imageUrl: question.imageUrl,
       options: question.options,
       type: question.type,
       correctCount: question.correctIndexes.length,

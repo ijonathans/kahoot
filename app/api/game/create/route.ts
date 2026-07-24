@@ -84,7 +84,8 @@ export async function POST(req: NextRequest) {
       typeof q?.text !== "string" ||
       q.text.trim() === "" ||
       (type !== "single" && type !== "multiple" && type !== "input") ||
-      (q.durationMs !== undefined && !isValidDuration(q.durationMs))
+      (q.durationMs !== undefined && !isValidDuration(q.durationMs)) ||
+      (q.imageUrl !== undefined && q.imageUrl.trim() !== "" && !isValidUrl(q.imageUrl.trim()))
     ) {
       return NextResponse.json(
         { error: "Invalid question format" },
@@ -140,6 +141,7 @@ export async function POST(req: NextRequest) {
       q.type === "input"
         ? {
             text: q.text.trim(),
+            imageUrl: q.imageUrl?.trim() || undefined,
             type: q.type,
             durationMs: q.durationMs ?? INPUT_QUESTION_MS,
             options: [],
@@ -152,6 +154,7 @@ export async function POST(req: NextRequest) {
           }
         : {
             text: q.text.trim(),
+            imageUrl: q.imageUrl?.trim() || undefined,
             type: q.type,
             durationMs: q.durationMs ?? QUESTION_MS,
             options: q.options.map((o) => ({

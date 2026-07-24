@@ -20,6 +20,7 @@ interface DraftBlank {
 
 interface DraftQuestion {
   text: string;
+  imageUrl: string;
   options: DraftOption[];
   type: DraftQuestionType;
   correctIndexes: number[];
@@ -37,6 +38,7 @@ const emptyBlank = (): DraftBlank => ({ label: "", answer: "", type: "text" });
 
 const emptyQuestion = (): DraftQuestion => ({
   text: "",
+  imageUrl: "",
   options: [emptyOption(), emptyOption(), emptyOption(), emptyOption()],
   type: "single",
   correctIndexes: [0],
@@ -73,6 +75,7 @@ function isDraftBlank(b: unknown): b is DraftBlank {
 function normalizeImportedQuestion(q: DraftQuestion): DraftQuestion {
   return {
     ...q,
+    imageUrl: typeof q.imageUrl === "string" ? q.imageUrl : "",
     durationMs:
       typeof q.durationMs === "number" &&
       q.durationMs >= MIN_DURATION_MS &&
@@ -290,6 +293,7 @@ export default function CreateGame() {
         }
         cleaned.push({
           text: q.text.trim(),
+          imageUrl: q.imageUrl.trim() || undefined,
           type: q.type,
           blanks,
           durationMs: q.durationMs,
@@ -321,6 +325,7 @@ export default function CreateGame() {
       }
       cleaned.push({
         text: q.text.trim(),
+        imageUrl: q.imageUrl.trim() || undefined,
         options: filled.map((o) => ({
           text: o.text || undefined,
           imageUrl: o.imageUrl || undefined,
@@ -412,6 +417,22 @@ export default function CreateGame() {
               placeholder="Type your question…"
               className="text-lg border-2 border-gray-300 rounded-lg p-3 text-gray-900 placeholder-gray-400 focus:border-boom-electric outline-none"
             />
+            <div className="flex items-center gap-2">
+              <input
+                value={q.imageUrl}
+                onChange={(e) => update(i, { imageUrl: e.target.value })}
+                placeholder="Question image URL (optional)"
+                className="flex-1 min-w-0 border-2 border-gray-300 rounded-lg p-2 text-sm text-gray-900 placeholder-gray-400 focus:border-boom-electric outline-none"
+              />
+              {q.imageUrl.trim() && (
+                // eslint-disable-next-line @next/next/no-img-element
+                <img
+                  src={q.imageUrl.trim()}
+                  alt=""
+                  className="w-10 h-10 object-cover rounded shrink-0"
+                />
+              )}
+            </div>
             <div className="flex items-center gap-2 text-sm font-bold">
               <button
                 type="button"

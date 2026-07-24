@@ -148,9 +148,19 @@ export default function PlayGame() {
           <p className="text-boom-lavender text-center font-bold">
             Question {state.currentQuestion + 1} / {state.totalQuestions}
           </p>
-          <h2 className="bg-white border border-boom-lavender rounded-2xl shadow-xl p-4 text-xl font-bold text-gray-900 text-center">
-            {state.question.text}
-          </h2>
+          <div className="bg-white border border-boom-lavender rounded-2xl shadow-xl p-4 flex flex-col gap-3">
+            <h2 className="text-xl font-bold text-gray-900 text-center">
+              {state.question.text}
+            </h2>
+            {state.question.imageUrl && (
+              // eslint-disable-next-line @next/next/no-img-element
+              <img
+                src={state.question.imageUrl}
+                alt=""
+                className="w-full max-h-56 object-contain rounded-lg"
+              />
+            )}
+          </div>
           {state.question.type === "multiple" && !hasAnswered && (
             <p className="text-boom-lavender/80 text-center text-sm font-bold">
               Select all that apply

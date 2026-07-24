@@ -22,6 +22,7 @@ export interface Blank {
 
 export interface Question {
   text: string;
+  imageUrl?: string;
   type: QuestionType;
   durationMs: number;
   // "single" / "multiple" questions:

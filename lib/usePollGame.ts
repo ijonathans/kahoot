@@ -12,6 +12,7 @@ export interface GameState {
   currentQuestion: number;
   question?: {
     text: string;
+    imageUrl?: string;
     options: Option[];
     type: QuestionType;
     correctCount: number;

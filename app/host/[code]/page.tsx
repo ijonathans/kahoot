@@ -186,9 +186,19 @@ export default function HostGame() {
               </div>
             )}
 
-            <h2 className="bg-white border border-boom-lavender rounded-2xl shadow-xl p-6 text-2xl sm:text-3xl font-bold text-gray-900 text-center">
-              {state.question.text}
-            </h2>
+            <div className="bg-white border border-boom-lavender rounded-2xl shadow-xl p-6 flex flex-col gap-4">
+              <h2 className="text-2xl sm:text-3xl font-bold text-gray-900 text-center">
+                {state.question.text}
+              </h2>
+              {state.question.imageUrl && (
+                // eslint-disable-next-line @next/next/no-img-element
+                <img
+                  src={state.question.imageUrl}
+                  alt=""
+                  className="w-full max-h-80 object-contain rounded-lg"
+                />
+              )}
+            </div>
 
             {state.question.type === "input" ? (
               <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
